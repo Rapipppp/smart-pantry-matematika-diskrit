@@ -256,46 +256,49 @@ final Map<String, int> restockedPantry = DiscreteMathEngine.multisetSum(pantryMu
                 builder: (context) {
                   final selected = controller.mealPlanRecipeIds.contains(recipe.id);
                   final eval = controller.evaluateRecipe(recipe);
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    decoration: BoxDecoration(
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Material(
                       color: selected
                           ? scheme.primaryContainer.withValues(alpha: 0.32)
                           : sp.subtleSurface,
-                      borderRadius: BorderRadius.circular(11),
-                      border: Border.all(
-                        color: selected ? scheme.primary : sp.cardBorder,
-                      ),
-                    ),
-                    child: CheckboxListTile(
-                      value: selected,
-                      onChanged: (_) => controller.toggleMealPlanRecipe(recipe.id),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(11),
+                        side: BorderSide(
+                          color: selected ? scheme.primary : sp.cardBorder,
+                        ),
                       ),
-                      controlAffinity: ListTileControlAffinity.leading,
-                      contentPadding:
-                          const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                      title: Text(
-                        recipe.name,
-                        style: context.textTheme.titleSmall,
-                      ),
-                      subtitle: Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                              '|R| = ${recipe.ingredientSet.length} bahan',
-                              style: context.textTheme.bodySmall,
-                            ),
-                            RecipeStatusBadge(
-                              status: eval.status,
-                              compact: true,
-                            ),
-                          ],
+                      clipBehavior: Clip.antiAlias,
+                      child: CheckboxListTile(
+                        value: selected,
+                        onChanged: (_) => controller.toggleMealPlanRecipe(recipe.id),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        controlAffinity: ListTileControlAffinity.leading,
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                        title: Text(
+                          recipe.name,
+                          style: context.textTheme.titleSmall,
+                        ),
+                        subtitle: Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                '|R| = ${recipe.ingredientSet.length} bahan',
+                                style: context.textTheme.bodySmall,
+                              ),
+                              RecipeStatusBadge(
+                                status: eval.status,
+                                compact: true,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -556,52 +559,55 @@ final Map<String, int> restockedPantry = DiscreteMathEngine.multisetSum(pantryMu
                     final unit = units[key] ?? 'buah';
                     final isChecked = controller.checkedShoppingKeys.contains(key);
 
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      decoration: BoxDecoration(
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Material(
                         color: isChecked
                             ? sp.readyBg.withValues(alpha: 0.6)
                             : sp.subtleSurface,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: isChecked ? sp.readyBorder : sp.cardBorder,
-                        ),
-                      ),
-                      child: CheckboxListTile(
-                        value: isChecked,
-                        onChanged: (_) => controller.toggleShoppingItemChecked(key),
-                        controlAffinity: ListTileControlAffinity.leading,
-                        contentPadding:
-                            const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                        title: Text(
-                          DiscreteMathEngine.formatElementLabel(key, labels),
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            decoration:
-                                isChecked ? TextDecoration.lineThrough : null,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          side: BorderSide(
+                            color: isChecked ? sp.readyBorder : sp.cardBorder,
                           ),
                         ),
-                        subtitle: Text(
-                          'Butuh total $totalNeed $unit · Stok dapur $ownedQty $unit',
-                          style: AppTheme.tabularStyle(context.textTheme.bodySmall),
-                        ),
-                        secondary: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: sp.partialBg,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: sp.partialBorder),
-                          ),
-                          child: Text(
-                            '+$missingQty $unit',
+                        clipBehavior: Clip.antiAlias,
+                        child: CheckboxListTile(
+                          value: isChecked,
+                          onChanged: (_) => controller.toggleShoppingItemChecked(key),
+                          controlAffinity: ListTileControlAffinity.leading,
+                          contentPadding:
+                              const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                          title: Text(
+                            DiscreteMathEngine.formatElementLabel(key, labels),
                             style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 12.5,
-                              color: sp.partialFg,
-                              fontFeatures: const [FontFeature.tabularFigures()],
+                              fontWeight: FontWeight.w700,
+                              decoration:
+                                  isChecked ? TextDecoration.lineThrough : null,
+                            ),
+                          ),
+                          subtitle: Text(
+                            'Butuh total $totalNeed $unit · Stok dapur $ownedQty $unit',
+                            style: AppTheme.tabularStyle(context.textTheme.bodySmall),
+                          ),
+                          secondary: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: sp.partialBg,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: sp.partialBorder),
+                            ),
+                            child: Text(
+                              '+$missingQty $unit',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12.5,
+                                color: sp.partialFg,
+                                fontFeatures: const [FontFeature.tabularFigures()],
+                              ),
                             ),
                           ),
                         ),
