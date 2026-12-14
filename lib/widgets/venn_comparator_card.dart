@@ -4,6 +4,7 @@ import '../core/math_engine.dart';
 import '../models/pantry_models.dart';
 import '../state/pantry_controller.dart';
 import '../theme/app_theme.dart';
+import 'academic_mode_scope.dart';
 import 'common_widgets.dart';
 
 enum VennOperationMode {
@@ -39,6 +40,7 @@ class _VennComparatorCardState extends State<VennComparatorCard> {
     final sp = context.spColors;
     final scheme = context.colorScheme;
     final labels = ctrl.elementLabels;
+    final academic = context.isAcademicMode;
 
     final recA = recipes.firstWhere(
       (r) => r.id == ctrl.compareRecipeAId,
@@ -53,22 +55,30 @@ class _VennComparatorCardState extends State<VennComparatorCard> {
 
     final (String opTitle, String opNotation, Set<String> activeSet) = switch (_opMode) {
       VennOperationMode.symmetricDiff => (
-          'Beda Setangkup (Perbedaan Bahan Unik)',
+          academic
+              ? 'Beda Setangkup (Perbedaan Bahan Unik)'
+              : 'Bahan yang Berbeda',
           'R₁ ⊕ R₂ = (R₁ \\ R₂) ∪ (R₂ \\ R₁)',
           cmp.symmetricDiffSet,
         ),
       VennOperationMode.intersection => (
-          'Irisan (Bahan Sama di Kedua Resep)',
+          academic
+              ? 'Irisan (Bahan Sama di Kedua Resep)'
+              : 'Bahan yang Sama',
           'R₁ ∩ R₂',
           cmp.intersectionSet,
         ),
       VennOperationMode.union => (
-          'Gabungan (Total Variasi Bahan Kedua Resep)',
+          academic
+              ? 'Gabungan (Total Variasi Bahan Kedua Resep)'
+              : 'Semua Bahan Gabungan',
           'R₁ ∪ R₂',
           cmp.unionSet,
         ),
       VennOperationMode.diffAB => (
-          'Selisih (Hanya di Resep Pertama)',
+          academic
+              ? 'Selisih (Hanya di Resep Pertama)'
+              : 'Hanya di ${recA.name}',
           'R₁ \\ R₂',
           cmp.onlyASet,
         ),
@@ -89,11 +99,15 @@ class _VennComparatorCardState extends State<VennComparatorCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Komparator 2 Resep & Diagram Venn Interaktif',
+                        academic
+                            ? 'Komparator 2 Resep & Diagram Venn Interaktif'
+                            : 'Bandingkan 2 Resep',
                         style: context.textTheme.titleMedium,
                       ),
                       Text(
-                        'Analisis Beda Setangkup (R₁ ⊕ R₂), Himpunan Sama (A = B), dan Ekuivalensi (|A| = |B|)',
+                        academic
+                            ? 'Analisis Beda Setangkup (R₁ ⊕ R₂), Himpunan Sama (A = B), dan Ekuivalensi (|A| = |B|)'
+                            : 'Lihat bahan yang sama-sama dipakai dan bahan yang berbeda antara dua resep.',
                         style: context.textTheme.bodySmall,
                       ),
                     ],
@@ -108,17 +122,19 @@ class _VennComparatorCardState extends State<VennComparatorCard> {
               builder: (context, constraints) {
                 final isWide = constraints.maxWidth >= 560;
                 final dropA = _RecipeDropdown(
-                  label: 'Himpunan Resep R₁',
+                  label: academic ? 'Himpunan Resep R₁' : 'Resep Pertama',
                   value: recA.id,
                   recipes: recipes,
                   accentColor: scheme.primary,
+                  academic: academic,
                   onChanged: (id) => ctrl.setCompareRecipes(recipeAId: id),
                 );
                 final dropB = _RecipeDropdown(
-                  label: 'Himpunan Resep R₂',
+                  label: academic ? 'Himpunan Resep R₂' : 'Resep Kedua',
                   value: recB.id,
                   recipes: recipes,
                   accentColor: sp.culinaryAccent,
+                  academic: academic,
                   onChanged: (id) => ctrl.setCompareRecipes(recipeBId: id),
                 );
                 if (isWide) {
@@ -148,27 +164,39 @@ class _VennComparatorCardState extends State<VennComparatorCard> {
               runSpacing: 8,
               children: [
                 _RelationBadge(
-                  label: cmp.areEqualSets
-                      ? 'Himpunan Sama: R₁ = R₂'
-                      : 'Tidak Sama: R₁ ≠ R₂',
+                  label: academic
+                      ? (cmp.areEqualSets
+                          ? 'Himpunan Sama: R₁ = R₂'
+                          : 'Tidak Sama: R₁ ≠ R₂')
+                      : (cmp.areEqualSets
+                          ? 'Komposisi bahan persis sama'
+                          : 'Komposisi bahan berbeda'),
                   isActive: cmp.areEqualSets,
                   activeColor: sp.readyFg,
                   activeBg: sp.readyBg,
                   activeBorder: sp.readyBorder,
                 ),
                 _RelationBadge(
-                  label: cmp.areEquivalentSets
-                      ? 'Ekuivalen: |R₁| = |R₂| = ${cmp.setA.length}'
-                      : 'Tak Ekuivalen: |R₁|=${cmp.setA.length} ≠ |R₂|=${cmp.setB.length}',
+                  label: academic
+                      ? (cmp.areEquivalentSets
+                          ? 'Ekuivalen: |R₁| = |R₂| = ${cmp.setA.length}'
+                          : 'Tak Ekuivalen: |R₁|=${cmp.setA.length} ≠ |R₂|=${cmp.setB.length}')
+                      : (cmp.areEquivalentSets
+                          ? 'Sama-sama ${cmp.setA.length} bahan'
+                          : '${cmp.setA.length} bahan vs ${cmp.setB.length} bahan'),
                   isActive: cmp.areEquivalentSets,
                   activeColor: sp.mathFg,
                   activeBg: sp.mathBg,
                   activeBorder: sp.mathBorder,
                 ),
                 _RelationBadge(
-                  label: cmp.areDisjointSets
-                      ? 'Saling Lepas: R₁ ∩ R₂ = ∅'
-                      : 'Beririsan: |R₁ ∩ R₂| = ${cmp.intersectionSet.length}',
+                  label: academic
+                      ? (cmp.areDisjointSets
+                          ? 'Saling Lepas: R₁ ∩ R₂ = ∅'
+                          : 'Beririsan: |R₁ ∩ R₂| = ${cmp.intersectionSet.length}')
+                      : (cmp.areDisjointSets
+                          ? 'Tidak ada bahan yang sama'
+                          : '${cmp.intersectionSet.length} bahan dipakai bersama'),
                   isActive: cmp.areDisjointSets,
                   activeColor: sp.partialFg,
                   activeBg: sp.partialBg,
@@ -184,22 +212,30 @@ class _VennComparatorCardState extends State<VennComparatorCard> {
               scrollDirection: Axis.horizontal,
               child: SegmentedButton<VennOperationMode>(
                 showSelectedIcon: false,
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: VennOperationMode.symmetricDiff,
-                    label: Text('Beda Setangkup (R₁ ⊕ R₂)'),
+                    label: Text(
+                      academic ? 'Beda Setangkup (R₁ ⊕ R₂)' : 'Bahan Berbeda',
+                    ),
                   ),
                   ButtonSegment(
                     value: VennOperationMode.intersection,
-                    label: Text('Irisan (R₁ ∩ R₂)'),
+                    label: Text(
+                      academic ? 'Irisan (R₁ ∩ R₂)' : 'Bahan Sama',
+                    ),
                   ),
                   ButtonSegment(
                     value: VennOperationMode.union,
-                    label: Text('Gabungan (R₁ ∪ R₂)'),
+                    label: Text(
+                      academic ? 'Gabungan (R₁ ∪ R₂)' : 'Semua Bahan',
+                    ),
                   ),
                   ButtonSegment(
                     value: VennOperationMode.diffAB,
-                    label: Text('Selisih (R₁ \\ R₂)'),
+                    label: Text(
+                      academic ? 'Selisih (R₁ \\ R₂)' : 'Hanya Resep 1',
+                    ),
                   ),
                 ],
                 selected: {_opMode},
@@ -223,15 +259,19 @@ class _VennComparatorCardState extends State<VennComparatorCard> {
                   ),
                   child: Semantics(
                     label:
-                        'Diagram Venn antara ${recA.name} dan ${recB.name}. Hanya R1: ${cmp.onlyASet.length}, Irisan: ${cmp.intersectionSet.length}, Hanya R2: ${cmp.onlyBSet.length}.',
+                        'Perbandingan visual antara ${recA.name} dan ${recB.name}. Hanya resep 1: ${cmp.onlyASet.length}, Bahan sama: ${cmp.intersectionSet.length}, Hanya resep 2: ${cmp.onlyBSet.length}.',
                     child: CustomPaint(
                       painter: _VennDiagramPainter(
                         mode: _opMode,
                         onlyACount: cmp.onlyASet.length,
                         bothCount: cmp.intersectionSet.length,
                         onlyBCount: cmp.onlyBSet.length,
-                        labelA: 'R₁ (${cmp.setA.length})',
-                        labelB: 'R₂ (${cmp.setB.length})',
+                        labelA: academic
+                            ? 'R₁ (${cmp.setA.length})'
+                            : 'Resep 1 (${cmp.setA.length})',
+                        labelB: academic
+                            ? 'R₂ (${cmp.setB.length})'
+                            : 'Resep 2 (${cmp.setB.length})',
                         colorA: scheme.primary,
                         colorB: sp.culinaryAccent,
                         textColor: scheme.onSurface,
@@ -260,20 +300,25 @@ class _VennComparatorCardState extends State<VennComparatorCard> {
                               style: context.textTheme.titleSmall,
                             ),
                           ),
-                          MathFormulaChip(
-                            formula: 'Kardinalitas = ${activeSet.length}',
+                          SoftTag(
+                            label: '${activeSet.length} bahan',
+                            academicFormula: 'Kardinalitas = ${activeSet.length}',
                           ),
                         ],
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '$opNotation = ${DiscreteMathEngine.formatSetNotation(activeSet, labels: labels)}',
-                        style: AppTheme.mathStyle(context, fontSize: 12.5),
-                      ),
+                      if (academic) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          '$opNotation = ${DiscreteMathEngine.formatSetNotation(activeSet, labels: labels)}',
+                          style: AppTheme.mathStyle(context, fontSize: 12.5),
+                        ),
+                      ],
                       const SizedBox(height: 10),
                       if (activeSet.isEmpty)
                         Text(
-                          'Hasil berupa Himpunan Kosong (∅) — tidak ada elemen pada daerah ini.',
+                          academic
+                              ? 'Hasil berupa Himpunan Kosong (∅) — tidak ada elemen pada daerah ini.'
+                              : 'Tidak ada bahan pada bagian ini.',
                           style: context.textTheme.bodySmall,
                         )
                       else
@@ -328,6 +373,7 @@ class _RecipeDropdown extends StatelessWidget {
     required this.value,
     required this.recipes,
     required this.accentColor,
+    required this.academic,
     required this.onChanged,
   });
 
@@ -335,6 +381,7 @@ class _RecipeDropdown extends StatelessWidget {
   final String value;
   final List<Recipe> recipes;
   final Color accentColor;
+  final bool academic;
   final ValueChanged<String> onChanged;
 
   @override
@@ -352,7 +399,9 @@ class _RecipeDropdown extends StatelessWidget {
           DropdownMenuItem(
             value: r.id,
             child: Text(
-              '${r.name} (|R|=${r.ingredientSet.length})',
+              academic
+                  ? '${r.name} (|R|=${r.ingredientSet.length})'
+                  : '${r.name} (${r.ingredientSet.length} bahan)',
               overflow: TextOverflow.ellipsis,
             ),
           ),

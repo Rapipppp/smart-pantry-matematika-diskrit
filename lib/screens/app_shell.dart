@@ -9,10 +9,55 @@ import 'meal_planner_screen.dart';
 import 'pantry_screen.dart';
 import 'recipes_screen.dart';
 
+/// Metadata navigasi utama (PRD v1.1 §2 — Zero-Math UI Policy).
+/// `mathTag` hanya ditampilkan ketika Mode Akademik aktif.
+const _navItems = <({
+  String title,
+  String shortTitle,
+  String subtitle,
+  String mathTag,
+  IconData icon,
+  IconData outlinedIcon,
+})>[
+  (
+    title: 'Stok Dapur',
+    shortTitle: 'Stok',
+    subtitle: 'Kelola bahan & jumlah',
+    mathTag: 'Multiset S',
+    icon: Icons.inventory_2_rounded,
+    outlinedIcon: Icons.inventory_2_outlined,
+  ),
+  (
+    title: 'Resep & Alergen',
+    shortTitle: 'Resep',
+    subtitle: 'Cari & bandingkan menu',
+    mathTag: 'R ⊆ₘ S · R₁ ⊕ R₂',
+    icon: Icons.menu_book_rounded,
+    outlinedIcon: Icons.menu_book_outlined,
+  ),
+  (
+    title: 'Rencana Makan',
+    shortTitle: 'Rencana',
+    subtitle: 'Jadwal & daftar belanja',
+    mathTag: '⋂ Rᵢ · T \\ₘ S',
+    icon: Icons.shopping_cart_rounded,
+    outlinedIcon: Icons.shopping_cart_outlined,
+  ),
+  (
+    title: 'Paket Promo',
+    shortTitle: 'Promo',
+    subtitle: 'Buat kombinasi bundling',
+    mathTag: 'Power Set P(M)',
+    icon: Icons.local_offer_rounded,
+    outlinedIcon: Icons.local_offer_outlined,
+  ),
+];
+
 /// App Shell Adaptif:
-/// - Desktop/Proyektor (>= 1080px): Sidebar Kiri + Workspace Utama + Docked Math Inspector Kanan
-/// - Tablet (640px - 1079px): NavigationRail + AppBar + Sheet Math Inspector
-/// - Mobile (< 640px): AppBar + Bottom NavigationBar (4 item) + Sheet Math Inspector
+/// - Desktop/Proyektor (>= 1080px): Sidebar Kiri + Workspace Utama
+///   (+ Docked Math Inspector Kanan jika Mode Akademik aktif)
+/// - Tablet (640px - 1079px): NavigationRail + AppBar
+/// - Mobile (< 640px): AppBar + Bottom NavigationBar (4 item)
 class SmartPantryAppShell extends StatelessWidget {
   const SmartPantryAppShell({
     super.key,
@@ -43,15 +88,152 @@ class SmartPantryAppShell extends StatelessWidget {
     );
   }
 
+  void _openCreatorsDialog(BuildContext context) {
+    final sp = context.spColors;
+    final scheme = context.colorScheme;
+    const members = <({String name, String nim})>[
+      (name: 'Rafif Abrar', nim: 'D1041251126'),
+      (name: 'Richy Triyono', nim: 'D1041251138'),
+      (name: 'Kevin Kong', nim: 'D1041251144'),
+    ];
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                Icons.groups_rounded,
+                color: scheme.primary,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Text('PEMBUAT'),
+          ],
+        ),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+              Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: sp.cardBorder),
+                ),
+                child: Text(
+                  'Matematika Diskrit E',
+                  style: context.textTheme.titleSmall?.copyWith(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Anggota :',
+                style: context.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
+              for (var i = 0; i < members.length; i++) ...[
+                Container(
+                  width: double.infinity,
+                  margin: EdgeInsets.only(
+                    bottom: i == members.length - 1 ? 0 : 8,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: sp.subtleSurface,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: sp.cardBorder),
+                  ),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 14,
+                        backgroundColor: scheme.primary,
+                        child: Text(
+                          '${i + 1}',
+                          style: TextStyle(
+                            color: scheme.onPrimary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '${members[i].name} - ${members[i].nim}',
+                          style: AppTheme.tabularStyle(
+                            context.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+            ),
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _confirmLoadSampleData(BuildContext context) {
     controller.loadSampleData();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text(
-          'Dataset contoh akademik berhasil dimuat ulang (Pantry, 10 Resep, Alergen, & Menu Kedai).',
+          'Data contoh berhasil dimuat: stok dapur, 10 resep, daftar pantangan, dan menu kedai.',
         ),
       ),
     );
+  }
+
+  void _toggleAcademicMode(BuildContext context, bool enabled) {
+    controller.setAcademicMode(enabled);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            enabled
+                ? 'Mode Akademik aktif — Math Inspector & logika matematika ditampilkan.'
+                : 'Mode Akademik dimatikan — tampilan kembali bersih.',
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
   }
 
   Widget _buildActiveScreen() {
@@ -80,6 +262,7 @@ class SmartPantryAppShell extends StatelessWidget {
     final sp = context.spColors;
     final scheme = context.colorScheme;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final academic = controller.isAcademicMode;
 
     final readyCount = controller.recipes
         .where((r) {
@@ -89,6 +272,19 @@ class SmartPantryAppShell extends StatelessWidget {
         .length;
     final shoppingCount = controller.mealPlanShoppingMultiset.length;
     final bundleCount = controller.generatedBundlePackages.length;
+
+    final badges = <String>[
+      '${controller.pantryUniqueCardinality}',
+      '$readyCount siap',
+      '$shoppingCount beli',
+      '$bundleCount paket',
+    ];
+    final compactBadgeCounts = <int>[
+      controller.pantryUniqueCardinality,
+      readyCount,
+      shoppingCount,
+      bundleCount,
+    ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -110,24 +306,23 @@ class SmartPantryAppShell extends StatelessWidget {
                 children: [
                   _DesktopSidebar(
                     controller: controller,
-                    readyCount: readyCount,
-                    shoppingCount: shoppingCount,
-                    bundleCount: bundleCount,
+                    badges: badges,
                     onLoadSampleData: () => _confirmLoadSampleData(context),
+                    onAcademicModeChanged: (v) =>
+                        _toggleAcademicMode(context, v),
                   ),
                   Expanded(
                     child: Column(
                       children: [
                         _DesktopTopToolbar(
                           controller: controller,
-                          onLoadSampleData: () =>
-                              _confirmLoadSampleData(context),
+                          onShowCreators: () => _openCreatorsDialog(context),
                         ),
                         Expanded(child: animatedBody),
                       ],
                     ),
                   ),
-                  if (controller.isDesktopInspectorOpen)
+                  if (academic && controller.isDesktopInspectorOpen)
                     SizedBox(
                       width: 365,
                       child: AcademicMathInspectorSidebar(
@@ -174,7 +369,7 @@ class SmartPantryAppShell extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'Set & Multiset Engine',
+                      'Dapur & Paket Menu',
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 11.5),
                     ),
@@ -184,16 +379,21 @@ class SmartPantryAppShell extends StatelessWidget {
             ],
           ),
           actions: [
-            IconButton(
-              onPressed: () => _openMobileMathInspector(context),
-              tooltip: 'Buka Math Inspector Akademik',
-              icon: Icon(Icons.functions_rounded, color: sp.mathFg),
+            TextButton.icon(
+              onPressed: () => _openCreatorsDialog(context),
+              icon: const Icon(Icons.groups_rounded, size: 17),
+              label: const Text('PEMBUAT'),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+              ),
             ),
-            IconButton(
-              onPressed: () => _confirmLoadSampleData(context),
-              tooltip: 'Muat Data Contoh (Load Sample Data)',
-              icon: const Icon(Icons.dataset_rounded),
-            ),
+            if (academic)
+              IconButton(
+                onPressed: () => _openMobileMathInspector(context),
+                tooltip: 'Buka Math Inspector',
+                icon: Icon(Icons.functions_rounded, color: sp.mathFg),
+              ),
             IconButton(
               onPressed: controller.toggleThemeMode,
               tooltip: controller.themeMode == ThemeMode.dark
@@ -205,7 +405,35 @@ class SmartPantryAppShell extends StatelessWidget {
                     : Icons.dark_mode_rounded,
               ),
             ),
-            const SizedBox(width: 6),
+            PopupMenuButton<String>(
+              tooltip: 'Pengaturan',
+              icon: const Icon(Icons.more_vert_rounded),
+              onSelected: (value) {
+                if (value == 'sample') _confirmLoadSampleData(context);
+                if (value == 'academic') {
+                  _toggleAcademicMode(context, !controller.isAcademicMode);
+                }
+              },
+              itemBuilder: (_) => [
+                const PopupMenuItem(
+                  value: 'sample',
+                  child: Row(
+                    children: [
+                      Icon(Icons.dataset_rounded, size: 18),
+                      SizedBox(width: 10),
+                      Text('Muat Data Contoh'),
+                    ],
+                  ),
+                ),
+                const PopupMenuDivider(),
+                CheckedPopupMenuItem(
+                  value: 'academic',
+                  checked: controller.isAcademicMode,
+                  child: const Text('Mode Akademik'),
+                ),
+              ],
+            ),
+            const SizedBox(width: 4),
           ],
         );
 
@@ -221,42 +449,16 @@ class SmartPantryAppShell extends StatelessWidget {
                     onDestinationSelected: controller.setActiveTab,
                     labelType: NavigationRailLabelType.all,
                     destinations: [
-                      NavigationRailDestination(
-                        icon: Badge(
-                          isLabelVisible: !controller.isPantryEmptySet,
-                          label: Text('${controller.pantryUniqueCardinality}'),
-                          child: const Icon(Icons.inventory_2_outlined),
+                      for (var i = 0; i < _navItems.length; i++)
+                        NavigationRailDestination(
+                          icon: Badge(
+                            isLabelVisible: compactBadgeCounts[i] > 0,
+                            label: Text('${compactBadgeCounts[i]}'),
+                            child: Icon(_navItems[i].outlinedIcon),
+                          ),
+                          selectedIcon: Icon(_navItems[i].icon),
+                          label: Text(_navItems[i].shortTitle),
                         ),
-                        selectedIcon: const Icon(Icons.inventory_2_rounded),
-                        label: const Text('Pantry'),
-                      ),
-                      NavigationRailDestination(
-                        icon: Badge(
-                          isLabelVisible: readyCount > 0,
-                          label: Text('$readyCount'),
-                          child: const Icon(Icons.menu_book_outlined),
-                        ),
-                        selectedIcon: const Icon(Icons.menu_book_rounded),
-                        label: const Text('Resep'),
-                      ),
-                      NavigationRailDestination(
-                        icon: Badge(
-                          isLabelVisible: shoppingCount > 0,
-                          label: Text('$shoppingCount'),
-                          child: const Icon(Icons.shopping_cart_outlined),
-                        ),
-                        selectedIcon: const Icon(Icons.shopping_cart_rounded),
-                        label: const Text('Belanja'),
-                      ),
-                      NavigationRailDestination(
-                        icon: Badge(
-                          isLabelVisible: bundleCount > 0,
-                          label: Text('$bundleCount'),
-                          child: const Icon(Icons.local_offer_outlined),
-                        ),
-                        selectedIcon: const Icon(Icons.local_offer_rounded),
-                        label: const Text('Bundling'),
-                      ),
                     ],
                   ),
                   VerticalDivider(width: 1, color: sp.cardBorder),
@@ -275,42 +477,16 @@ class SmartPantryAppShell extends StatelessWidget {
             selectedIndex: controller.activeTabIndex,
             onDestinationSelected: controller.setActiveTab,
             destinations: [
-              NavigationDestination(
-                icon: Badge(
-                  isLabelVisible: !controller.isPantryEmptySet,
-                  label: Text('${controller.pantryUniqueCardinality}'),
-                  child: const Icon(Icons.inventory_2_outlined),
+              for (var i = 0; i < _navItems.length; i++)
+                NavigationDestination(
+                  icon: Badge(
+                    isLabelVisible: compactBadgeCounts[i] > 0,
+                    label: Text('${compactBadgeCounts[i]}'),
+                    child: Icon(_navItems[i].outlinedIcon),
+                  ),
+                  selectedIcon: Icon(_navItems[i].icon),
+                  label: _navItems[i].shortTitle,
                 ),
-                selectedIcon: const Icon(Icons.inventory_2_rounded),
-                label: 'Pantry',
-              ),
-              NavigationDestination(
-                icon: Badge(
-                  isLabelVisible: readyCount > 0,
-                  label: Text('$readyCount'),
-                  child: const Icon(Icons.menu_book_outlined),
-                ),
-                selectedIcon: const Icon(Icons.menu_book_rounded),
-                label: 'Resep',
-              ),
-              NavigationDestination(
-                icon: Badge(
-                  isLabelVisible: shoppingCount > 0,
-                  label: Text('$shoppingCount'),
-                  child: const Icon(Icons.shopping_cart_outlined),
-                ),
-                selectedIcon: const Icon(Icons.shopping_cart_rounded),
-                label: 'Belanja',
-              ),
-              NavigationDestination(
-                icon: Badge(
-                  isLabelVisible: bundleCount > 0,
-                  label: Text('$bundleCount'),
-                  child: const Icon(Icons.local_offer_outlined),
-                ),
-                selectedIcon: const Icon(Icons.local_offer_rounded),
-                label: 'Bundling',
-              ),
             ],
           ),
         );
@@ -322,61 +498,21 @@ class SmartPantryAppShell extends StatelessWidget {
 class _DesktopSidebar extends StatelessWidget {
   const _DesktopSidebar({
     required this.controller,
-    required this.readyCount,
-    required this.shoppingCount,
-    required this.bundleCount,
+    required this.badges,
     required this.onLoadSampleData,
+    required this.onAcademicModeChanged,
   });
 
   final PantryController controller;
-  final int readyCount;
-  final int shoppingCount;
-  final int bundleCount;
+  final List<String> badges;
   final VoidCallback onLoadSampleData;
+  final ValueChanged<bool> onAcademicModeChanged;
 
   @override
   Widget build(BuildContext context) {
     final sp = context.spColors;
     final scheme = context.colorScheme;
-
-    final navItems = <({
-      int index,
-      String title,
-      String mathTag,
-      IconData icon,
-      String badge
-    })>[
-      (
-        index: 0,
-        title: 'Inventaris Pantry',
-        mathTag: 'Multiset S',
-        icon: Icons.inventory_2_rounded,
-        badge: controller.isPantryEmptySet
-            ? '∅'
-            : '${controller.pantryUniqueCardinality}',
-      ),
-      (
-        index: 1,
-        title: 'Resep & Alergen',
-        mathTag: 'R ⊆ₘ S · R₁ ⊕ R₂',
-        icon: Icons.menu_book_rounded,
-        badge: '$readyCount siap',
-      ),
-      (
-        index: 2,
-        title: 'Meal Plan & Belanja',
-        mathTag: '⋂ Rᵢ · T \\_m S',
-        icon: Icons.shopping_cart_rounded,
-        badge: '$shoppingCount beli',
-      ),
-      (
-        index: 3,
-        title: 'Paket Bundling',
-        mathTag: 'Power Set P(M)',
-        icon: Icons.local_offer_rounded,
-        badge: '$bundleCount pkt',
-      ),
-    ];
+    final academic = controller.isAcademicMode;
 
     return Container(
       width: 245,
@@ -417,7 +553,7 @@ class _DesktopSidebar extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'Set & Multiset Engine',
+                        'Dapur & Paket Menu',
                         style: context.textTheme.bodySmall,
                       ),
                     ],
@@ -431,17 +567,18 @@ class _DesktopSidebar extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.symmetric(vertical: 12),
               children: [
-                for (final item in navItems)
+                for (var i = 0; i < _navItems.length; i++)
                   Padding(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
                     child: _SidebarNavTile(
-                      title: item.title,
-                      mathTag: item.mathTag,
-                      icon: item.icon,
-                      badge: item.badge,
-                      selected: controller.activeTabIndex == item.index,
-                      onTap: () => controller.setActiveTab(item.index),
+                      title: _navItems[i].title,
+                      subtitle: _navItems[i].subtitle,
+                      mathTag: academic ? _navItems[i].mathTag : null,
+                      icon: _navItems[i].icon,
+                      badge: badges[i],
+                      selected: controller.activeTabIndex == i,
+                      onTap: () => controller.setActiveTab(i),
                     ),
                   ),
                 const SizedBox(height: 16),
@@ -458,13 +595,13 @@ class _DesktopSidebar extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          'Demo & Presentasi UAS',
+                          'Baru mencoba?',
                           style: context.textTheme.titleSmall
                               ?.copyWith(fontSize: 12.5),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Muat ulang data contoh lengkap untuk mendemokan seluruh alur < 5 menit.',
+                          'Isi aplikasi dengan contoh stok, resep, dan menu kedai supaya langsung bisa dicoba.',
                           style: context.textTheme.bodySmall
                               ?.copyWith(fontSize: 11.5),
                         ),
@@ -481,6 +618,54 @@ class _DesktopSidebar extends StatelessWidget {
               ],
             ),
           ),
+
+          // Footer: Sakelar kecil "Mode Akademik" (PRD v1.1 FR-5.2)
+          Divider(color: sp.cardBorder, height: 1),
+          InkWell(
+            key: const ValueKey('academic-mode-toggle'),
+            onTap: () => onAcademicModeChanged(!academic),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.school_outlined,
+                    size: 17,
+                    color: academic ? sp.mathFg : sp.mutedText,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Mode Akademik',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: academic ? sp.mathFg : scheme.onSurface,
+                          ),
+                        ),
+                        Text(
+                          academic ? 'Math Inspector aktif' : 'Untuk presentasi',
+                          style: context.textTheme.bodySmall
+                              ?.copyWith(fontSize: 10.5),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Transform.scale(
+                    scale: 0.8,
+                    child: Switch(
+                      key: const ValueKey('academic-mode-switch'),
+                      value: academic,
+                      onChanged: onAcademicModeChanged,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -490,15 +675,17 @@ class _DesktopSidebar extends StatelessWidget {
 class _SidebarNavTile extends StatelessWidget {
   const _SidebarNavTile({
     required this.title,
-    required this.mathTag,
+    required this.subtitle,
     required this.icon,
     required this.badge,
     required this.selected,
     required this.onTap,
+    this.mathTag,
   });
 
   final String title;
-  final String mathTag;
+  final String subtitle;
+  final String? mathTag;
   final IconData icon;
   final String badge;
   final bool selected;
@@ -544,13 +731,18 @@ class _SidebarNavTile extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      mathTag,
-                      style: AppTheme.mathStyle(
-                        context,
-                        fontSize: 11,
-                        color: selected ? sp.mathFg : sp.mutedText,
-                      ),
+                      subtitle,
+                      style: TextStyle(fontSize: 11, color: sp.mutedText),
                     ),
+                    if (mathTag != null)
+                      Text(
+                        mathTag!,
+                        style: AppTheme.mathStyle(
+                          context,
+                          fontSize: 10.5,
+                          color: selected ? sp.mathFg : sp.mutedText,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -585,15 +777,16 @@ class _SidebarNavTile extends StatelessWidget {
 class _DesktopTopToolbar extends StatelessWidget {
   const _DesktopTopToolbar({
     required this.controller,
-    required this.onLoadSampleData,
+    required this.onShowCreators,
   });
 
   final PantryController controller;
-  final VoidCallback onLoadSampleData;
+  final VoidCallback onShowCreators;
 
   @override
   Widget build(BuildContext context) {
     final sp = context.spColors;
+    final academic = controller.isAcademicMode;
 
     return Container(
       height: 58,
@@ -602,48 +795,88 @@ class _DesktopTopToolbar extends StatelessWidget {
         color: Theme.of(context).scaffoldBackgroundColor,
         border: Border(bottom: BorderSide(color: sp.cardBorder)),
       ),
-      child: Row(
-        children: [
-          Icon(Icons.school_outlined, size: 18, color: sp.mutedText),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'Matematika Diskrit — Implementasi Himpunan (Set) & Multiset',
-              style: context.textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w600,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isCompact = constraints.maxWidth < 760;
+          return Row(
+            children: [
+              Icon(Icons.waving_hand_outlined, size: 18, color: sp.mutedText),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Kelola stok dapur, temukan resep, dan buat paket promo dengan mudah.',
+                  style: context.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          TextButton.icon(
-            onPressed: controller.toggleThemeMode,
-            icon: Icon(
-              controller.themeMode == ThemeMode.dark
-                  ? Icons.light_mode_rounded
-                  : Icons.dark_mode_rounded,
-              size: 18,
-            ),
-            label: Text(
-              controller.themeMode == ThemeMode.dark
-                  ? 'Mode Terang'
-                  : 'Mode Gelap',
-            ),
-          ),
-          const SizedBox(width: 8),
-          FilledButton.tonalIcon(
-            onPressed: controller.toggleDesktopInspector,
-            icon: Icon(
-              Icons.functions_rounded,
-              size: 18,
-              color: sp.mathFg,
-            ),
-            label: Text(
-              controller.isDesktopInspectorOpen
-                  ? 'Tutup Math Inspector'
-                  : 'Buka Math Inspector',
-            ),
-          ),
-        ],
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: onShowCreators,
+                icon: const Icon(Icons.groups_rounded, size: 17),
+                label: const Text('PEMBUAT'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 38),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                ),
+              ),
+              const SizedBox(width: 6),
+              if (isCompact)
+                IconButton(
+                  onPressed: controller.toggleThemeMode,
+                  tooltip: controller.themeMode == ThemeMode.dark
+                      ? 'Mode Terang'
+                      : 'Mode Gelap',
+                  icon: Icon(
+                    controller.themeMode == ThemeMode.dark
+                        ? Icons.light_mode_rounded
+                        : Icons.dark_mode_rounded,
+                    size: 20,
+                  ),
+                )
+              else
+                TextButton.icon(
+                  onPressed: controller.toggleThemeMode,
+                  icon: Icon(
+                    controller.themeMode == ThemeMode.dark
+                        ? Icons.light_mode_rounded
+                        : Icons.dark_mode_rounded,
+                    size: 18,
+                  ),
+                  label: Text(
+                    controller.themeMode == ThemeMode.dark
+                        ? 'Mode Terang'
+                        : 'Mode Gelap',
+                  ),
+                ),
+              if (academic) ...[
+                const SizedBox(width: 6),
+                FilledButton.tonalIcon(
+                  onPressed: controller.toggleDesktopInspector,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 38),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  icon: Icon(
+                    Icons.functions_rounded,
+                    size: 18,
+                    color: sp.mathFg,
+                  ),
+                  label: Text(
+                    isCompact
+                        ? (controller.isDesktopInspectorOpen
+                            ? 'Tutup'
+                            : 'Inspector')
+                        : (controller.isDesktopInspectorOpen
+                            ? 'Tutup Math Inspector'
+                            : 'Buka Math Inspector'),
+                  ),
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }

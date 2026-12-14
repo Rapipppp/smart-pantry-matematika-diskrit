@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import '../core/math_engine.dart';
 import '../state/pantry_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/academic_mode_scope.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/math_inspector_panel.dart';
 
-/// Layar Modul 3: Meal Planner & Generator Daftar Belanja Otomatis
-/// (Perampatan Operasi Himpunan ⋂ Rᵢ & ⋃ Rᵢ, Penjumlahan Multiset ∑ Rᵢ, dan Selisih T \_m S).
+/// Layar Modul 3: Rencana Makan & Daftar Belanja Otomatis
+/// (Di balik layar: Perampatan ⋂ Rᵢ & ⋃ Rᵢ, Penjumlahan Multiset ∑ Rᵢ, dan Selisih T \_m S).
 class MealPlannerScreen extends StatelessWidget {
   const MealPlannerScreen({
     super.key,
@@ -21,8 +22,9 @@ class MealPlannerScreen extends StatelessWidget {
     if (snapshot == null) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        persist: false,
         content: const Text(
-          'Belanja selesai! Bahan kekurangan otomatis ditambahkan ke Pantry (S_baru = S +_m Belanja).',
+          'Daftar belanja sudah ditambahkan ke Stok Dapur.',
         ),
         action: SnackBarAction(
           label: 'Urungkan',
@@ -41,6 +43,7 @@ class MealPlannerScreen extends StatelessWidget {
     final scheme = context.colorScheme;
     final labels = controller.elementLabels;
     final units = controller.elementUnits;
+    final academic = context.isAcademicMode;
 
     final selectedRecipes = controller.selectedMealPlanRecipes;
     final coreIntersection = controller.mealPlanCoreIntersection;
@@ -62,12 +65,12 @@ class MealPlannerScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Meal Planner & Daftar Belanja Eksak',
+                  'Rencana Makan & Daftar Belanja',
                   style: context.textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Pilih n resep untuk menghitung Bahan Pokok Wajib (⋂ Rᵢ), Total Variasi (⋃ Rᵢ), dan Kekurangan Belanja (T \\_m S).',
+                  'Pilih beberapa resep untuk jadwal makanmu. Daftar belanja otomatis menyesuaikan sisa stok di dapur.',
                   style: context.textTheme.bodyMedium?.copyWith(color: sp.mutedText),
                 ),
               ],
@@ -87,23 +90,21 @@ class MealPlannerScreen extends StatelessWidget {
         OperationalStatStrip(
           items: [
             OperationalStatItem(
-              label: 'Resep Direncanakan',
+              label: 'Menu Dipilih',
               value: '${selectedRecipes.length}',
               mathSymbol: 'n resep',
               icon: Icons.event_note_rounded,
               accentColor: scheme.primary,
             ),
             OperationalStatItem(
-              label: 'Bahan Pokok Wajib',
-              value: coreIntersection.isEmpty
-                  ? '0 (∅)'
-                  : '${coreIntersection.length}',
+              label: 'Bahan Wajib Ada',
+              value: '${coreIntersection.length}',
               mathSymbol: '|⋂ Rᵢ|',
               icon: Icons.center_focus_strong_rounded,
               accentColor: sp.mathFg,
             ),
             OperationalStatItem(
-              label: 'Total Variasi Bahan',
+              label: 'Total Jenis Bahan',
               value: '${totalUnion.length}',
               mathSymbol: '|⋃ Rᵢ|',
               icon: Icons.hub_rounded,
@@ -111,9 +112,7 @@ class MealPlannerScreen extends StatelessWidget {
             ),
             OperationalStatItem(
               label: 'Item Perlu Dibeli',
-              value: shoppingMultiset.isEmpty
-                  ? '0 (∅)'
-                  : '${shoppingMultiset.length}',
+              value: '${shoppingMultiset.length}',
               mathSymbol: '|T \\_m S|',
               icon: Icons.shopping_cart_checkout_rounded,
               accentColor: shoppingMultiset.isEmpty ? sp.readyFg : sp.partialFg,
@@ -123,7 +122,8 @@ class MealPlannerScreen extends StatelessWidget {
 
         const SizedBox(height: 14),
 
-        // Panel Lipat "Lihat Logika Matematika" (FR-5.1 & FR-5.2)
+        // Panel Lipat "Lihat Logika Matematika" — hanya muncul saat Mode Akademik aktif
+        if (academic) ...[
         CollapsibleMathPanel(
           moduleTitle: 'Perampatan Operasi & Selisih Multiset',
           conceptBadges: const [
@@ -169,8 +169,8 @@ final Map<String, int> totalDemand = DiscreteMathEngine.generalizedMultisetSum(r
 final Map<String, int> shoppingList = DiscreteMathEngine.multisetDifference(totalDemand, pantryMultiset);
 final Map<String, int> restockedPantry = DiscreteMathEngine.multisetSum(pantryMultiset, shoppingList);''',
         ),
-
         const SizedBox(height: 16),
+        ],
 
         // Tata Letak Responsif 2 Kolom (Desktop) atau Bertumpuk (Mobile)
         LayoutBuilder(
@@ -226,6 +226,7 @@ final Map<String, int> restockedPantry = DiscreteMathEngine.multisetSum(pantryMu
   Widget _buildRecipeSelectorCard(BuildContext context) {
     final sp = context.spColors;
     final scheme = context.colorScheme;
+    final academic = context.isAcademicMode;
 
     return Card(
       child: Padding(
@@ -239,7 +240,9 @@ final Map<String, int> restockedPantry = DiscreteMathEngine.multisetSum(pantryMu
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '1. Pilih Resep Rencana Makan (R₁, …, Rₙ)',
+                    academic
+                        ? '1. Pilih Resep Rencana Makan (R₁, …, Rₙ)'
+                        : '1. Pilih Menu Rencana Makan',
                     style: context.textTheme.titleMedium,
                   ),
                 ),
@@ -290,7 +293,9 @@ final Map<String, int> restockedPantry = DiscreteMathEngine.multisetSum(pantryMu
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Text(
-                                '|R| = ${recipe.ingredientSet.length} bahan',
+                                academic
+                                    ? '|R| = ${recipe.ingredientSet.length} bahan'
+                                    : '${recipe.ingredientSet.length} bahan',
                                 style: context.textTheme.bodySmall,
                               ),
                               RecipeStatusBadge(
@@ -320,6 +325,7 @@ final Map<String, int> restockedPantry = DiscreteMathEngine.multisetSum(pantryMu
     required Map<String, String> labels,
   }) {
     final sp = context.spColors;
+    final academic = context.isAcademicMode;
 
     return Card(
       child: Padding(
@@ -329,11 +335,13 @@ final Map<String, int> restockedPantry = DiscreteMathEngine.multisetSum(pantryMu
           children: [
             Row(
               children: [
-                Icon(Icons.account_tree_rounded, color: sp.mathFg),
+                Icon(Icons.kitchen_rounded, color: sp.mathFg),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '2. Hasil Perampatan Operasi Himpunan',
+                    academic
+                        ? '2. Ringkasan Bahan (Perampatan ⋂ Rᵢ & ⋃ Rᵢ)'
+                        : '2. Ringkasan Kebutuhan Bahan',
                     style: context.textTheme.titleMedium,
                   ),
                 ),
@@ -341,14 +349,16 @@ final Map<String, int> restockedPantry = DiscreteMathEngine.multisetSum(pantryMu
             ),
             const SizedBox(height: 12),
 
-            // Perampatan Irisan
+            // Bahan Wajib Ada (Perampatan Irisan)
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: sp.mathBg,
+                color: academic ? sp.mathBg : sp.subtleSurface,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: sp.mathBorder),
+                border: Border.all(
+                  color: academic ? sp.mathBorder : sp.cardBorder,
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -357,27 +367,41 @@ final Map<String, int> restockedPantry = DiscreteMathEngine.multisetSum(pantryMu
                     children: [
                       Expanded(
                         child: Text(
-                          'Bahan Pokok Wajib — Perampatan Irisan (⋂ Rᵢ)',
+                          academic
+                              ? 'Bahan Wajib Ada — Perampatan Irisan (⋂ Rᵢ)'
+                              : 'Bahan Wajib Ada',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 13,
-                            color: sp.mathFg,
+                            color: academic
+                                ? sp.mathFg
+                                : context.colorScheme.onSurface,
                           ),
                         ),
                       ),
-                      MathFormulaChip(formula: '|⋂ Rᵢ| = ${coreIntersection.length}'),
+                      SoftTag(
+                        label: '${coreIntersection.length} bahan',
+                        academicFormula: '|⋂ Rᵢ| = ${coreIntersection.length}',
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Bahan yang dipakai di semua resep yang kamu pilih.',
+                    style: context.textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 8),
                   if (selectedCount == 0)
                     Text(
-                      'Pilih minimal 1 resep untuk melihat irisan bahan pokok.',
-                      style: TextStyle(fontSize: 12.5, color: sp.mathFg),
+                      'Pilih minimal 1 resep untuk melihat bahan pokok utamanya.',
+                      style: context.textTheme.bodySmall,
                     )
                   else if (coreIntersection.isEmpty)
                     Text(
-                      '⋂ Rᵢ = ∅ (Tidak ada bahan tunggal yang dipakai bersama oleh seluruh $selectedCount resep terpilih).',
-                      style: TextStyle(fontSize: 12.5, color: sp.mathFg),
+                      academic
+                          ? '⋂ Rᵢ = ∅ (Tidak ada bahan yang dipakai bersama oleh seluruh $selectedCount resep terpilih).'
+                          : 'Belum ada bahan yang dipakai di semua $selectedCount resep terpilih.',
+                      style: context.textTheme.bodySmall,
                     )
                   else
                     Wrap(
@@ -421,17 +445,22 @@ final Map<String, int> restockedPantry = DiscreteMathEngine.multisetSum(pantryMu
                     children: [
                       Expanded(
                         child: Text(
-                          'Total Variasi Bahan — Perampatan Gabungan (⋃ Rᵢ)',
+                          academic
+                              ? 'Semua Bahan yang Dibutuhkan — Perampatan Gabungan (⋃ Rᵢ)'
+                              : 'Semua Bahan yang Dibutuhkan',
                           style: context.textTheme.titleSmall,
                         ),
                       ),
-                      MathFormulaChip(formula: '|⋃ Rᵢ| = ${totalUnion.length}'),
+                      SoftTag(
+                        label: '${totalUnion.length} bahan',
+                        academicFormula: '|⋃ Rᵢ| = ${totalUnion.length}',
+                      ),
                     ],
                   ),
                   const SizedBox(height: 8),
                   if (totalUnion.isEmpty)
                     Text(
-                      '⋃ Rᵢ = ∅',
+                      academic ? '⋃ Rᵢ = ∅' : 'Belum ada resep yang dipilih.',
                       style: context.textTheme.bodySmall,
                     )
                   else
@@ -476,6 +505,7 @@ final Map<String, int> restockedPantry = DiscreteMathEngine.multisetSum(pantryMu
   }) {
     final sp = context.spColors;
     final scheme = context.colorScheme;
+    final academic = context.isAcademicMode;
     final checkedCount = controller.checkedShoppingKeys
         .where(shoppingMultiset.containsKey)
         .length;
@@ -492,7 +522,9 @@ final Map<String, int> restockedPantry = DiscreteMathEngine.multisetSum(pantryMu
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '3. Daftar Belanja Eksak (Belanja = T \\_m S)',
+                    academic
+                        ? '3. Daftar Belanja (Belanja = T \\_m S)'
+                        : '3. Daftar Belanja',
                     style: context.textTheme.titleMedium,
                   ),
                 ),
@@ -500,18 +532,18 @@ final Map<String, int> restockedPantry = DiscreteMathEngine.multisetSum(pantryMu
             ),
             const SizedBox(height: 4),
             Text(
-              'Dihitung dari total akumulasi takaran resep T dikurangi stok Pantry S saat ini.',
+              'Hanya menampilkan bahan yang stoknya kurang beserta jumlah kekurangannya.',
               style: context.textTheme.bodySmall,
             ),
             const SizedBox(height: 14),
 
             if (selectedCount == 0)
-              GuidedEmptyState(
+              const GuidedEmptyState(
                 icon: Icons.playlist_add_check_rounded,
                 mathBadge: 'T = ∅',
-                title: 'Belum Ada Resep di Meal Plan',
+                title: 'Belum ada menu dipilih',
                 description:
-                    'Centang minimal satu resep di panel daftar resep untuk menghitung kebutuhan bahan dan kekurangan belanja.',
+                    'Centang minimal satu resep untuk melihat bahan apa saja yang perlu dibeli.',
               )
             else if (shoppingMultiset.isEmpty)
               Container(
@@ -530,7 +562,9 @@ final Map<String, int> restockedPantry = DiscreteMathEngine.multisetSum(pantryMu
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Tidak Perlu Belanja! (T \\_m S = ∅)',
+                            academic
+                                ? 'Semua Stok Cukup! (T \\_m S = ∅)'
+                                : 'Semua stok sudah cukup!',
                             style: TextStyle(
                               fontWeight: FontWeight.w800,
                               color: sp.readyFg,
@@ -538,7 +572,9 @@ final Map<String, int> restockedPantry = DiscreteMathEngine.multisetSum(pantryMu
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            'Seluruh kebutuhan multiset T merupakan himpunan bagian dari stok Pantry saat ini (T ⊆ₘ S).',
+                            academic
+                                ? 'Seluruh kebutuhan multiset T merupakan himpunan bagian dari stok Pantry saat ini (T ⊆ₘ S).'
+                                : 'Semua bahan untuk rencana makan ini sudah tersedia di stok dapurmu.',
                             style: TextStyle(fontSize: 12.5, color: sp.readyFg),
                           ),
                         ],
@@ -627,7 +663,7 @@ final Map<String, int> restockedPantry = DiscreteMathEngine.multisetSum(pantryMu
                         _completeShopping(context, onlyChecked: false),
                     icon: const Icon(Icons.add_task_rounded, size: 19),
                     label: Text(
-                      'Selesai Belanja Semua (+${shoppingMultiset.length} Bahan ke S)',
+                      'Sudah Dibeli (+${shoppingMultiset.length} Bahan)',
                     ),
                   ),
                   if (checkedCount > 0 && checkedCount < shoppingMultiset.length)

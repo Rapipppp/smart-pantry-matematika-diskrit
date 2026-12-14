@@ -6,6 +6,7 @@ import '../core/math_engine.dart';
 import '../models/pantry_models.dart';
 import '../state/pantry_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/academic_mode_scope.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/math_inspector_panel.dart';
 
@@ -15,8 +16,8 @@ enum BundleSortOrder {
   highestSavings,
 }
 
-/// Layar Modul 4: Generator Paket Promo Menu berbasis Himpunan Kuasa P(M)
-/// dilengkapi Power Set Guard (|M| <= 10 => 2^10 = 1024) dan kalkulasi harga promo otomatis.
+/// Layar Modul 4: Generator Paket Promo (Bundling)
+/// (Di balik layar: Himpunan Kuasa P(M) dengan batas maks 10 menu => 2^10 = 1.024 kombinasi).
 class BundlingScreen extends StatefulWidget {
   const BundlingScreen({
     super.key,
@@ -119,7 +120,7 @@ class _BundlingScreenState extends State<BundlingScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Power Set Guard aktif (FR-4.1): Maksimal 10 menu dipilih agar 2^10 = 1.024 kombinasi tetap optimal.',
+            'Maksimal 10 menu dapat dipilih sekaligus agar pembuatan paket promo tetap cepat.',
           ),
         ),
       );
@@ -131,6 +132,7 @@ class _BundlingScreenState extends State<BundlingScreen> {
     final ctrl = widget.controller;
     final sp = context.spColors;
     final scheme = context.colorScheme;
+    final academic = context.isAcademicMode;
 
     final selectedMenus = ctrl.selectedCafeMenus;
     final n = selectedMenus.length;
@@ -174,12 +176,12 @@ class _BundlingScreenState extends State<BundlingScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Generator Paket Bundling (Power Set)',
+                          'Generator Paket Promo',
                           style: context.textTheme.headlineSmall,
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Bangkitkan seluruh kombinasi paket promo dari Himpunan Kuasa P(M) dengan kardinalitas |P(M)| = 2^|M|.',
+                          'Pilih beberapa menu untuk membuat variasi paket bundling lengkap dengan harga diskon otomatis.',
                           style: context.textTheme.bodyMedium?.copyWith(
                             color: sp.mutedText,
                           ),
@@ -196,43 +198,44 @@ class _BundlingScreenState extends State<BundlingScreen> {
 
                 const SizedBox(height: 16),
 
-                // Metrik Power Set
+                // Metrik Paket Promo (Zero-Math secara default; notasi muncul di Mode Akademik)
                 OperationalStatStrip(
                   items: [
                     OperationalStatItem(
-                      label: 'Menu Utama Terpilih',
+                      label: 'Menu Dipilih',
                       value: '$n / ${DiscreteMathEngine.uiMaxPowerSetItems}',
                       mathSymbol: '|M|',
                       icon: Icons.local_cafe_rounded,
                       accentColor: scheme.primary,
                     ),
                     OperationalStatItem(
-                      label: 'Total Anggota P(M)',
-                      value: '$totalSubsets',
-                      mathSymbol: '2^$n',
-                      icon: Icons.apps_rounded,
-                      accentColor: sp.mathFg,
-                    ),
-                    OperationalStatItem(
-                      label: 'Paket Memenuhi Syarat',
-                      value: '${bundles.length}',
+                      label: 'Paket Promo Siap',
+                      value: AppFormatters.number(bundles.length),
                       mathSymbol: '${ctrl.bundleMinK} ≤ |P| ≤ ${ctrl.bundleMaxK}',
                       icon: Icons.local_offer_rounded,
                       accentColor: sp.culinaryAccent,
                     ),
                     OperationalStatItem(
-                      label: 'Waktu Komputasi',
-                      value: '${ctrl.lastPowerSetElapsedMs.toStringAsFixed(2)} ms',
-                      mathSymbol: '< 100 ms',
-                      icon: Icons.speed_rounded,
+                      label: 'Diskon Paket',
+                      value: '${ctrl.bundleDiscountPercent}%',
+                      icon: Icons.percent_rounded,
                       accentColor: sp.readyFg,
                     ),
+                    if (academic)
+                      OperationalStatItem(
+                        label: 'Total Anggota P(M)',
+                        value: AppFormatters.number(totalSubsets),
+                        mathSymbol: '2^$n (${ctrl.lastPowerSetElapsedMs.toStringAsFixed(2)} ms)',
+                        icon: Icons.apps_rounded,
+                        accentColor: sp.mathFg,
+                      ),
                   ],
                 ),
 
                 const SizedBox(height: 14),
 
-                // Panel Lipat "Lihat Logika Matematika" (FR-5.1 & FR-5.2)
+                // Panel Lipat "Lihat Logika Matematika" — hanya saat Mode Akademik aktif
+                if (academic) ...[
                 CollapsibleMathPanel(
                   moduleTitle: 'Himpunan Kuasa P(M) & Filter Kardinalitas',
                   conceptBadges: const [
@@ -272,10 +275,10 @@ final validBundles = powerSet.where(
   (P) => P.length >= ${ctrl.bundleMinK} && P.length <= ${ctrl.bundleMaxK},
 ).toList(); // Menghasilkan ${bundles.length} paket''',
                 ),
-
                 const SizedBox(height: 16),
+                ],
 
-                // Konfigurasi Menu M, Kardinalitas, & Diskon
+                // Konfigurasi Menu, Ukuran Paket, & Diskon
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
@@ -289,14 +292,17 @@ final validBundles = powerSet.where(
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                '1. Pilih Anggota Himpunan Menu M (Maks 10 Item)',
+                                academic
+                                    ? '1. Pilih Anggota Himpunan Menu M (Maks 10 Item)'
+                                    : '1. Pilih Menu untuk Paket Promo (Maks 10 Menu)',
                                 style: context.textTheme.titleMedium,
                               ),
                             ),
-                            MathFormulaChip(
-                              formula: 'Guard: |M| ≤ 10',
+                            SoftTag(
+                              label: 'Maks 10 menu',
+                              academicFormula: 'Guard: |M| ≤ 10',
                               tooltip:
-                                  'Mencegah ledakan memori eksponensial O(2^n)',
+                                  'Dibatasi maksimal 10 menu agar performa tetap cepat',
                             ),
                           ],
                         ),
@@ -334,14 +340,18 @@ final validBundles = powerSet.where(
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        '2. Ukuran Paket Promo (k_min ≤ |P| ≤ k_max)',
+                                        academic
+                                            ? '2. Ukuran Paket Promo (k_min ≤ |P| ≤ k_max)'
+                                            : '2. Isi per Paket Promo',
                                         style: context.textTheme.titleSmall,
                                       ),
                                     ),
                                     const SizedBox(width: 8),
-                                    MathFormulaChip(
-                                      formula:
-                                          '${ctrl.bundleMinK} – ${ctrl.bundleMaxK} item',
+                                    SoftTag(
+                                      label:
+                                          '${ctrl.bundleMinK} – ${ctrl.bundleMaxK} menu',
+                                      academicFormula:
+                                          '${ctrl.bundleMinK} ≤ |P| ≤ ${ctrl.bundleMaxK}',
                                     ),
                                   ],
                                 ),
@@ -383,13 +393,13 @@ final validBundles = powerSet.where(
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        '3. Diskon Bundling Promo',
+                                        '3. Diskon Paket Promo',
                                         style: context.textTheme.titleSmall,
                                       ),
                                     ),
                                     const SizedBox(width: 8),
-                                    MathFormulaChip(
-                                      formula:
+                                    SoftTag(
+                                      label:
                                           'Diskon ${ctrl.bundleDiscountPercent}%',
                                     ),
                                   ],
@@ -444,7 +454,9 @@ final validBundles = powerSet.where(
                                   style: context.textTheme.bodySmall,
                                 ),
                                 ChoiceChip(
-                                  label: const Text('Kardinalitas |P|'),
+                                  label: Text(
+                                    academic ? 'Kardinalitas |P|' : 'Jumlah Menu',
+                                  ),
                                   selected: _sortOrder ==
                                       BundleSortOrder.byCardinality,
                                   onSelected: (_) => setState(() => _sortOrder =
@@ -466,26 +478,27 @@ final validBundles = powerSet.where(
                                 ),
                               ],
                             ),
-                            TextButton.icon(
-                              onPressed: () => setState(() =>
-                                  _showRawPowerSetPreview =
-                                      !_showRawPowerSetPreview),
-                              icon: Icon(
-                                _showRawPowerSetPreview
-                                    ? Icons.visibility_off_outlined
-                                    : Icons.table_rows_rounded,
-                                size: 17,
+                            if (academic)
+                              TextButton.icon(
+                                onPressed: () => setState(() =>
+                                    _showRawPowerSetPreview =
+                                        !_showRawPowerSetPreview),
+                                icon: Icon(
+                                  _showRawPowerSetPreview
+                                      ? Icons.visibility_off_outlined
+                                      : Icons.table_rows_rounded,
+                                  size: 17,
+                                ),
+                                label: Text(
+                                  _showRawPowerSetPreview
+                                      ? 'Sembunyikan Anggota Mentah P(M)'
+                                      : 'Inspeksi Seluruh $totalSubsets Anggota P(M) (Termasuk ∅)',
+                                ),
                               ),
-                              label: Text(
-                                _showRawPowerSetPreview
-                                    ? 'Sembunyikan Anggota Mentah P(M)'
-                                    : 'Inspeksi Seluruh $totalSubsets Anggota P(M) (Termasuk ∅)',
-                              ),
-                            ),
                           ],
                         ),
 
-                        if (_showRawPowerSetPreview) ...[
+                        if (academic && _showRawPowerSetPreview) ...[
                           const SizedBox(height: 10),
                           _RawPowerSetPreviewBox(
                             powerSet: ctrl.fullPowerSet,
@@ -509,9 +522,9 @@ final validBundles = powerSet.where(
             child: GuidedEmptyState(
               icon: Icons.redeem_rounded,
               mathBadge: 'P_promo = ∅',
-              title: 'Belum Ada Paket pada Rentang Ini',
+              title: 'Belum ada paket promo',
               description:
-                  'Pilih minimal 1 menu kedai di atas untuk membangkitkan kombinasi paket promo dari Himpunan Kuasa P(M).',
+                  'Pilih minimal 1 menu di atas untuk mulai membuat variasi paket bundling.',
             ),
           )
         else
@@ -714,7 +727,10 @@ class _BundlePromoCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                MathFormulaChip(formula: '|P| = ${bundle.cardinality}'),
+                SoftTag(
+                  label: '${bundle.cardinality} menu',
+                  academicFormula: '|P| = ${bundle.cardinality}',
+                ),
                 const Spacer(),
                 Flexible(
                   child: Container(

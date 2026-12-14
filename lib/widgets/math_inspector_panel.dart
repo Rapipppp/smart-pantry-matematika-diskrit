@@ -7,6 +7,7 @@ import '../core/math_engine.dart';
 import '../models/pantry_models.dart';
 import '../state/pantry_controller.dart';
 import '../theme/app_theme.dart';
+import 'academic_mode_scope.dart';
 import 'common_widgets.dart';
 
 /// Item baris persamaan pada panel Lihat Logika Matematika.
@@ -22,7 +23,8 @@ class MathEquationRowData {
   final String? explanation;
 }
 
-/// Panel lipat (collapsible panel) "Lihat Logika Matematika" pada setiap halaman utama (FR-5.1 & FR-5.2).
+/// Panel lipat (collapsible panel) "Lihat Logika Matematika" pada setiap halaman utama.
+/// PRD v1.1: hanya muncul ketika Mode Akademik diaktifkan (opt-in).
 class CollapsibleMathPanel extends StatefulWidget {
   const CollapsibleMathPanel({
     super.key,
@@ -63,6 +65,7 @@ class _CollapsibleMathPanelState extends State<CollapsibleMathPanel> {
   @override
   Widget build(BuildContext context) {
     final sp = context.spColors;
+    if (!context.isAcademicMode) return const SizedBox.shrink();
 
     return Container(
       decoration: BoxDecoration(
@@ -320,7 +323,7 @@ class _AcademicMathInspectorSidebarState
                           ),
                         ),
                         Text(
-                          'Mode Verifikasi Matematika Diskrit',
+                          'Mode Presentasi Akademik — Matematika Diskrit',
                           style: context.textTheme.bodySmall?.copyWith(
                             color: sp.mathFg.withValues(alpha: 0.82),
                           ),

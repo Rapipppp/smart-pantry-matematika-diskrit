@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/formatters.dart';
 import '../core/math_engine.dart';
 import '../models/pantry_models.dart';
 import '../state/pantry_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/academic_mode_scope.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/math_inspector_panel.dart';
 
-/// Layar Modul 1: Manajemen Inventaris Bahan (Pantry Multiset S).
+/// Layar Modul 1: Stok Dapur (di balik layar: Pantry Multiset S).
 class PantryScreen extends StatelessWidget {
   const PantryScreen({
     super.key,
@@ -38,11 +40,12 @@ class PantryScreen extends StatelessWidget {
     final backup = controller.clearAllPantry();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        persist: false,
         content: const Text(
-          'Pantry dikosongkan untuk demo Himpunan Kosong (S = ∅, |S| = 0).',
+          'Semua stok dapur sudah dikosongkan.',
         ),
         action: SnackBarAction(
-          label: 'Urungkan (Undo)',
+          label: 'Urungkan',
           onPressed: () =>
               controller.restorePantrySnapshot(backup, reason: 'Undo Kosongkan'),
         ),
@@ -55,6 +58,7 @@ class PantryScreen extends StatelessWidget {
     final sp = context.spColors;
     final scheme = context.colorScheme;
     final labels = controller.elementLabels;
+    final academic = context.isAcademicMode;
 
     final readyRecipesCount = controller.recipes
         .where((r) => controller.evaluateRecipe(r).status == RecipeMatchStatus.ready)
@@ -82,12 +86,12 @@ class PantryScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Inventaris Dapur (Multiset S)',
+                  'Stok Dapur',
                   style: context.textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Kelola variasi jenis bahan unik (Set) beserta kuantitas/multiplisitas stoknya (Multiset).',
+                  'Catat bahan makanan yang kamu punya beserta jumlahnya.',
                   style: context.textTheme.bodyMedium?.copyWith(color: sp.mutedText),
                 ),
               ],
@@ -100,7 +104,7 @@ class PantryScreen extends StatelessWidget {
                   OutlinedButton.icon(
                     onPressed: () => _confirmClearPantry(context),
                     icon: Icon(Icons.layers_clear_rounded, size: 18, color: scheme.error),
-                    label: const Text('Demo S = ∅'),
+                    label: const Text('Kosongkan Stok'),
                   ),
                 FilledButton.icon(
                   onPressed: () => _openAddOrEditDialog(context),
@@ -114,36 +118,35 @@ class PantryScreen extends StatelessWidget {
 
         const SizedBox(height: 16),
 
-        // Indikator Kardinalitas |S| dan Total Multiplisitas ∑ m(x) (FR-1.3)
+        // Kartu ringkasan (FR-1.3 v1.1): angka bersih + label singkat.
+        // Notasi |S|, ∑ m(x), dst. hanya muncul saat Mode Akademik aktif.
         OperationalStatStrip(
           items: [
             OperationalStatItem(
-              label: 'Variasi Bahan Unik',
-              value: controller.isPantryEmptySet
-                  ? '0 (∅)'
-                  : '${controller.pantryUniqueCardinality}',
+              label: 'Jenis Bahan',
+              value: '${controller.pantryUniqueCardinality}',
               mathSymbol: '|S|',
               icon: Icons.category_rounded,
               accentColor:
                   controller.isPantryEmptySet ? sp.disjointFg : scheme.primary,
             ),
             OperationalStatItem(
-              label: 'Total Kuantitas Stok',
-              value: '${controller.pantryTotalMultiplicity}',
+              label: 'Total Unit Stok',
+              value: AppFormatters.number(controller.pantryTotalMultiplicity),
               mathSymbol: '∑ m(x)',
               icon: Icons.inventory_2_rounded,
               accentColor: sp.culinaryAccent,
             ),
             OperationalStatItem(
-              label: 'Resep 100% Siap Masak',
+              label: 'Resep Siap Masak',
               value: '$readyRecipesCount',
               mathSymbol: 'R ⊆ₘ S',
               icon: Icons.restaurant_rounded,
               accentColor: sp.readyFg,
             ),
             OperationalStatItem(
-              label: 'Hasil Filter Kategori',
-              value: '${filteredSet.length}',
+              label: 'Bahan Ditampilkan',
+              value: '${visibleItems.length}',
               mathSymbol: '|S_K|',
               icon: Icons.filter_alt_rounded,
               accentColor: sp.mathFg,
@@ -153,7 +156,8 @@ class PantryScreen extends StatelessWidget {
 
         const SizedBox(height: 14),
 
-        // Panel Lipat "Lihat Logika Matematika" (FR-5.1 & FR-5.2)
+        // Panel "Lihat Logika Matematika" — hanya saat Mode Akademik aktif.
+        if (academic) ...[
         CollapsibleMathPanel(
           moduleTitle: 'Inventaris Pantry Multiset',
           conceptBadges: const [
@@ -193,10 +197,10 @@ final bool isEmptySet = supportSet.isEmpty; // ${controller.isPantryEmptySet}
 final String key = DiscreteMathEngine.normalizeKey(inputName);
 pantryMultiset[key] = (pantryMultiset[key] ?? 0) + addedQty;''',
         ),
-
         const SizedBox(height: 16),
+        ],
 
-        // Pencarian & Filter Kategori (Notasi Pembentuk Himpunan)
+        // Pencarian & Filter Kategori
         Card(
           child: Padding(
             padding: const EdgeInsets.all(14),
@@ -241,6 +245,7 @@ pantryMultiset[key] = (pantryMultiset[key] ?? 0) + addedQty;''',
                     ],
                   ),
                 ),
+                if (academic) ...[
                 const SizedBox(height: 10),
                 Container(
                   width: double.infinity,
@@ -258,6 +263,7 @@ pantryMultiset[key] = (pantryMultiset[key] ?? 0) + addedQty;''',
                     ),
                   ),
                 ),
+                ],
               ],
             ),
           ),
@@ -265,15 +271,15 @@ pantryMultiset[key] = (pantryMultiset[key] ?? 0) + addedQty;''',
 
         const SizedBox(height: 16),
 
-        // Kondisi Himpunan Kosong (S = ∅) atau Daftar Bahan
+        // Empty state (di balik layar: S = ∅) atau Daftar Bahan
         if (controller.isPantryEmptySet)
           GuidedEmptyState(
             icon: Icons.inbox_rounded,
             mathBadge: 'S = ∅  |  |S| = 0  |  ∑ m(x) = 0',
-            title: 'Stok Habis Total — Himpunan Kosong (∅)',
+            title: 'Stok dapur masih kosong',
             description:
-                'Saat ini tidak ada satu pun elemen di dalam Pantry (S = ∅). '
-                'Akibatnya seluruh resep menjadi Saling Lepas dengan stok dapur (S ∩ R = ∅).',
+                'Belum ada bahan yang tercatat. Tambahkan bahan pertamamu, '
+                'atau muat data contoh untuk langsung mencoba.',
             primaryActionLabel: 'Tambah Bahan Pertama',
             onPrimaryAction: () => _openAddOrEditDialog(context),
             secondaryActionLabel: 'Muat Data Contoh',
@@ -283,10 +289,10 @@ pantryMultiset[key] = (pantryMultiset[key] ?? 0) + addedQty;''',
           GuidedEmptyState(
             icon: Icons.filter_list_off_rounded,
             mathBadge: 'S_filter = ∅',
-            title: 'Tidak Ada Bahan pada Filter Ini',
+            title: 'Bahan tidak ditemukan',
             description:
-                'Sub-himpunan hasil pencarian/kategori saat ini bernilai kosong (∅).',
-            primaryActionLabel: 'Reset Filter',
+                'Tidak ada bahan yang cocok dengan pencarian atau kategori ini.',
+            primaryActionLabel: 'Tampilkan Semua Bahan',
             onPrimaryAction: () {
               controller.setSelectedPantryCategory('Semua');
               controller.setPantrySearchQuery('');
@@ -343,6 +349,7 @@ pantryMultiset[key] = (pantryMultiset[key] ?? 0) + addedQty;''',
     final sp = context.spColors;
     final scheme = context.colorScheme;
     final step = _smartStepForUnit(item.unit);
+    final academic = context.isAcademicMode;
 
     return Card(
       key: ValueKey('pantry-${item.key}'),
@@ -384,14 +391,15 @@ pantryMultiset[key] = (pantryMultiset[key] ?? 0) + addedQty;''',
                         item.category,
                         style: context.textTheme.bodySmall,
                       ),
-                      Text(
-                        'm(${item.key}) = ${item.qty}',
-                        style: AppTheme.mathStyle(
-                          context,
-                          fontSize: 11.5,
-                          color: sp.mathFg,
+                      if (academic)
+                        Text(
+                          'm(${item.key}) = ${item.qty}',
+                          style: AppTheme.mathStyle(
+                            context,
+                            fontSize: 11.5,
+                            color: sp.mathFg,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ],
@@ -422,7 +430,7 @@ pantryMultiset[key] = (pantryMultiset[key] ?? 0) + addedQty;''',
                     children: [
                       Icon(Icons.edit_outlined, size: 18),
                       SizedBox(width: 10),
-                      Text('Ubah Takaran / Nama'),
+                      Text('Ubah Nama / Jumlah'),
                     ],
                   ),
                 ),
@@ -432,7 +440,7 @@ pantryMultiset[key] = (pantryMultiset[key] ?? 0) + addedQty;''',
                     children: [
                       Icon(Icons.delete_outline_rounded, size: 18),
                       SizedBox(width: 10),
-                      Text('Hapus dari Pantry'),
+                      Text('Hapus dari Stok'),
                     ],
                   ),
                 ),
@@ -445,7 +453,8 @@ pantryMultiset[key] = (pantryMultiset[key] ?? 0) + addedQty;''',
   }
 }
 
-/// Dialog tambah/ubah bahan dengan deteksi penggabungan duplikat case-insensitive (FR-1.2).
+/// Dialog tambah/ubah bahan; nama yang sama (tanpa membedakan huruf besar/kecil)
+/// otomatis digabung ke stok yang ada (FR-1.2).
 class _PantryItemFormDialog extends StatefulWidget {
   const _PantryItemFormDialog({
     required this.controller,
@@ -530,7 +539,7 @@ class _PantryItemFormDialogState extends State<_PantryItemFormDialog> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Bahan "${_nameCtrl.text.trim()}" sudah ada — kuantitas digabungkan secara Multiset (+$qty $_unit).',
+            'Stok "${_nameCtrl.text.trim()}" sudah ada — jumlahnya ditambah +$qty $_unit.',
           ),
         ),
       );
@@ -546,7 +555,7 @@ class _PantryItemFormDialogState extends State<_PantryItemFormDialog> {
             : null;
 
     return AlertDialog(
-      title: Text(_isEditing ? 'Ubah Bahan Pantry' : 'Tambah Bahan ke Pantry'),
+      title: Text(_isEditing ? 'Ubah Bahan' : 'Tambah Bahan'),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: Form(
@@ -586,8 +595,8 @@ class _PantryItemFormDialogState extends State<_PantryItemFormDialog> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Kunci "$_previewNormalizedKey" sudah ada (${existingDuplicate.qty} ${existingDuplicate.unit}). '
-                            'Sistem akan menjumlahkan multiplisitasnya (FR-1.2).',
+                            '"${existingDuplicate.name}" sudah ada di stok (${existingDuplicate.qty} ${existingDuplicate.unit}). '
+                            'Jumlah yang kamu isi akan ditambahkan ke stok tersebut.',
                             style: TextStyle(fontSize: 12, color: sp.mathFg),
                           ),
                         ),
@@ -606,7 +615,7 @@ class _PantryItemFormDialogState extends State<_PantryItemFormDialog> {
                         decoration: InputDecoration(
                           labelText: existingDuplicate != null
                               ? 'Tambahan Jumlah *'
-                              : 'Jumlah / Multiplisitas *',
+                              : 'Jumlah *',
                         ),
                         validator: (v) {
                           final parsed = int.tryParse(v ?? '');
@@ -640,7 +649,7 @@ class _PantryItemFormDialogState extends State<_PantryItemFormDialog> {
                   initialValue: IngredientCategories.all.contains(_category)
                       ? _category
                       : IngredientCategories.minumanLainnya,
-                  decoration: const InputDecoration(labelText: 'Kategori Himpunan'),
+                  decoration: const InputDecoration(labelText: 'Kategori'),
                   items: [
                     for (final c in IngredientCategories.all)
                       DropdownMenuItem(value: c, child: Text(c)),
@@ -668,7 +677,7 @@ class _PantryItemFormDialogState extends State<_PantryItemFormDialog> {
           label: Text(
             _isEditing
                 ? 'Simpan Perubahan'
-                : (existingDuplicate != null ? 'Gabungkan Stok' : 'Tambah ke S'),
+                : (existingDuplicate != null ? 'Tambahkan ke Stok' : 'Tambah Bahan'),
           ),
         ),
       ],

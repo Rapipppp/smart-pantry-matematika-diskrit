@@ -17,6 +17,11 @@ class AppFormatters {
     return '${isNegative ? '-' : ''}Rp ${buffer.toString()}';
   }
 
+  /// Memformat bilangan bulat dengan pemisah ribuan, misal: 1713 -> "1.713"
+  static String number(int value) {
+    return rupiah(value).replaceFirst('Rp ', '');
+  }
+
   /// Memformat persentase rapi (tanpa .0 jika bulat).
   static String percentage(double value) {
     if ((value - value.roundToDouble()).abs() < 0.05) {

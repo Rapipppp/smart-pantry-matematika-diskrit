@@ -118,7 +118,7 @@ class SampleData {
           category: 'Sarapan',
           prepMinutes: 20,
           description:
-              'Memiliki himpunan jenis bahan identik dengan Pancake (A = B), namun takaran multiset berbeda.',
+              'Waffle renyah keemasan untuk sarapan, dibuat dari bahan dasar yang sama seperti pancake dengan takaran lebih kaya mentega.',
           ingredients: {
             'telur': RecipeIngredient(key: 'telur', name: 'Telur', qty: 2, unit: 'butir'),
             'tepung_terigu': RecipeIngredient(
@@ -176,7 +176,7 @@ class SampleData {
           category: 'Camilan',
           prepMinutes: 45,
           description:
-              'Seluruh jenis bahannya ada di dapur (R ⊆ S), tetapi jumlah telur & mentega belum mencukupi (R ⊈_m S).',
+              'Bolu mentega klasik lembut ukuran loyang besar, cocok untuk sajian keluarga.',
           ingredients: {
             'telur': RecipeIngredient(key: 'telur', name: 'Telur', qty: 8, unit: 'butir'),
             'tepung_terigu': RecipeIngredient(
@@ -235,7 +235,7 @@ class SampleData {
           name: 'Salad Sayur Mediterania',
           category: 'Sarapan',
           prepMinutes: 10,
-          description: 'Himpunan bahannya saling lepas dengan stok dapur saat ini (R ∩ S = ∅).',
+          description: 'Salad sayur renyah ala Mediterania dengan saus minyak zaitun segar.',
           ingredients: {
             'selada_romaine': RecipeIngredient(
                 key: 'selada_romaine', name: 'Selada Romaine', qty: 150, unit: 'gram'),
@@ -254,7 +254,7 @@ class SampleData {
           name: 'Smoothie Mangga Tropis',
           category: 'Minuman Kedai',
           prepMinutes: 5,
-          description: 'Minuman segar 3 bahan (ekuivalen |R|=3 dengan Es Kopi Susu, R ∩ S = ∅).',
+          description: 'Minuman segar perpaduan mangga matang, yogurt plain, dan madu murni.',
           ingredients: {
             'mangga_harum_manis': RecipeIngredient(
                 key: 'mangga_harum_manis', name: 'Mangga Harum Manis', qty: 2, unit: 'buah'),
@@ -271,7 +271,7 @@ class SampleData {
           name: 'Udang Tumis Saus Kacang',
           category: 'Menu Utama',
           prepMinutes: 20,
-          description: 'Mengandung udang & kacang sehingga otomatis tersaring saat filter alergen aktif.',
+          description: 'Tumisan udang gurih berbalut saus kacang manis pedas.',
           ingredients: {
             'udang': RecipeIngredient(key: 'udang', name: 'Udang', qty: 250, unit: 'gram'),
             'kacang': RecipeIngredient(key: 'kacang', name: 'Kacang', qty: 100, unit: 'gram'),

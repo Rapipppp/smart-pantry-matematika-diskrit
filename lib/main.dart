@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'screens/app_shell.dart';
 import 'state/pantry_controller.dart';
 import 'theme/app_theme.dart';
+import 'widgets/academic_mode_scope.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -59,6 +60,10 @@ class _SmartPantryAppState extends State<SmartPantryApp> {
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           themeMode: _controller.themeMode,
+          builder: (context, child) => AcademicModeScope(
+            enabled: _controller.isAcademicMode,
+            child: child ?? const SizedBox.shrink(),
+          ),
           home: SmartPantryAppShell(controller: _controller),
         );
       },

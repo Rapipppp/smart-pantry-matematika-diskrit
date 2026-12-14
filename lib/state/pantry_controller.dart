@@ -19,6 +19,11 @@ class PantryController extends ChangeNotifier {
   bool _isDesktopInspectorOpen = true;
   bool _isInitialized = false;
 
+  /// Mode Presentasi Akademik (PRD v1.1 FR-5.1): MATI secara default agar
+  /// antarmuka utama bersih dari simbol matematika (Zero-Math UI Policy).
+  /// Jika diaktifkan, Math Inspector + panel "Lihat Logika Matematika" muncul.
+  bool _isAcademicMode = false;
+
   // Modul 1: Pantry Multiset S
   Map<String, PantryItem> _pantry = {};
   String _selectedPantryCategory = 'Semua';
@@ -52,6 +57,7 @@ class PantryController extends ChangeNotifier {
   int get activeTabIndex => _activeTabIndex;
   bool get isDesktopInspectorOpen => _isDesktopInspectorOpen;
   bool get isInitialized => _isInitialized;
+  bool get isAcademicMode => _isAcademicMode;
 
   Map<String, PantryItem> get pantryItems => UnmodifiableMapView(_pantry);
   String get selectedPantryCategory => _selectedPantryCategory;
@@ -249,6 +255,7 @@ class PantryController extends ChangeNotifier {
         'discountPercent': _bundleDiscountPercent,
       },
       'themeMode': _themeMode == ThemeMode.dark ? 'dark' : 'light',
+      'academicMode': _isAcademicMode,
     };
   }
 
@@ -312,6 +319,7 @@ class PantryController extends ChangeNotifier {
 
     final rawTheme = data['themeMode'] as String?;
     _themeMode = rawTheme == 'dark' ? ThemeMode.dark : ThemeMode.light;
+    _isAcademicMode = data['academicMode'] == true;
     _recomputePowerSetTiming();
   }
 
@@ -362,6 +370,20 @@ class PantryController extends ChangeNotifier {
     _isDesktopInspectorOpen = !_isDesktopInspectorOpen;
     notifyListeners();
   }
+
+  /// Sakelar "Mode Akademik" (PRD v1.1 Modul 5 — opt-in toggle).
+  void setAcademicMode(bool enabled) {
+    if (_isAcademicMode == enabled) return;
+    _isAcademicMode = enabled;
+    if (enabled) {
+      // Saat mode akademik dinyalakan, Math Inspector langsung tampil di desktop.
+      _isDesktopInspectorOpen = true;
+    }
+    _persistState();
+    notifyListeners();
+  }
+
+  void toggleAcademicMode() => setAcademicMode(!_isAcademicMode);
 
   void setSelectedPantryCategory(String category) {
     _selectedPantryCategory = category;

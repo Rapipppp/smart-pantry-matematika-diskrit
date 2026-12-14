@@ -7,9 +7,17 @@ import '../data/sample_data.dart';
 import '../models/pantry_models.dart';
 import '../state/pantry_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/academic_mode_scope.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/math_inspector_panel.dart';
 import '../widgets/venn_comparator_card.dart';
+
+String _joinLabels(Set<String> keys, Map<String, String> labels) {
+  final sorted = keys.toList()..sort();
+  return sorted
+      .map((k) => DiscreteMathEngine.formatElementLabel(k, labels))
+      .join(', ');
+}
 
 enum RecipeSubView {
   matcher,
@@ -24,8 +32,9 @@ enum RecipeStatusFilter {
   disjoint,
 }
 
-/// Layar Modul 2: Manajemen Resep, Filter Alergen, Pencocokan Cerdas,
-/// Komparator Beda Setangkup (R₁ ⊕ R₂), serta Himpunan Sama & Ekuivalen.
+/// Layar Modul 2: Resep & Alergen — pencocokan resep dengan stok, filter
+/// pantangan, "Bandingkan 2 Resep", serta peringatan resep duplikat.
+/// (Di balik layar: R ⊆ₘ S, R ∩ A = ∅, R₁ ⊕ R₂, A = B & |A| = |B|.)
 class RecipesScreen extends StatefulWidget {
   const RecipesScreen({
     super.key,
@@ -57,7 +66,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Tambah Alergen / Pantangan (Himpunan A)'),
+        title: const Text('Tambah Alergi / Pantangan'),
         content: TextField(
           controller: textCtrl,
           autofocus: true,
@@ -84,7 +93,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
                 Navigator.of(ctx).pop();
               }
             },
-            child: const Text('Tambahkan ke A'),
+            child: const Text('Tambahkan'),
           ),
         ],
       ),
@@ -96,8 +105,9 @@ class _RecipesScreenState extends State<RecipesScreen> {
     if (snapshot == null) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        persist: false,
         content: Text(
-          'Memasak "${recipe.name}" — stok dikurangi otomatis (S_baru = S \\_m R).',
+          '"${recipe.name}" selesai dimasak — stok bahan di dapur sudah dikurangi otomatis.',
         ),
         action: SnackBarAction(
           label: 'Urungkan',
@@ -116,6 +126,7 @@ class _RecipesScreenState extends State<RecipesScreen> {
     final sp = context.spColors;
     final scheme = context.colorScheme;
     final labels = ctrl.elementLabels;
+    final academic = context.isAcademicMode;
 
     final allEvaluated = ctrl.evaluatedRecipes;
     final readyCount = allEvaluated
@@ -160,12 +171,12 @@ class _RecipesScreenState extends State<RecipesScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Pencocokan Resep & Analisis Himpunan',
+                  'Resep & Alergen',
                   style: context.textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Klasifikasi otomatis berbasis Himpunan Bagian (R ⊆ₘ S), Filter Alergen (R ∩ A = ∅), dan Beda Setangkup.',
+                  'Temukan resep yang bisa langsung dimasak dari stok dapur, dan sembunyikan menu yang mengandung pantangan.',
                   style: context.textTheme.bodyMedium?.copyWith(color: sp.mutedText),
                 ),
               ],
@@ -189,17 +200,17 @@ class _RecipesScreenState extends State<RecipesScreen> {
               ButtonSegment(
                 value: RecipeSubView.matcher,
                 icon: Icon(Icons.auto_awesome_rounded, size: 18),
-                label: Text('Pencocokan Resep'),
+                label: Text('Cocokkan dengan Stok'),
               ),
               ButtonSegment(
                 value: RecipeSubView.comparator,
                 icon: Icon(Icons.compare_arrows_rounded, size: 18),
-                label: Text('Bandingkan 2 Resep (R₁ ⊕ R₂)'),
+                label: Text('Bandingkan 2 Resep'),
               ),
               ButtonSegment(
                 value: RecipeSubView.equivalence,
-                icon: Icon(Icons.balance_rounded, size: 18),
-                label: Text('Sama & Ekuivalen (A=B, |A|=|B|)'),
+                icon: Icon(Icons.copy_all_rounded, size: 18),
+                label: Text('Resep Mirip & Duplikat'),
               ),
             ],
             selected: {_subView},
@@ -209,7 +220,8 @@ class _RecipesScreenState extends State<RecipesScreen> {
 
         const SizedBox(height: 14),
 
-        // Panel Lipat "Lihat Logika Matematika" (FR-5.1 & FR-5.2)
+        // Panel "Lihat Logika Matematika" — hanya saat Mode Akademik aktif.
+        if (academic) ...[
         CollapsibleMathPanel(
           moduleTitle: 'Smart Recipe Matcher & Alergen',
           conceptBadges: const [
@@ -254,15 +266,15 @@ final double matchPct = (pantrySet.intersection(recipeSet).length / recipeSet.le
 // m_{S \\ R}(x) = max(0, m_S(x) - m_R(x))
 final Map<String, int> nextPantry = DiscreteMathEngine.multisetDifference(S, R);''',
         ),
-
         const SizedBox(height: 16),
+        ],
 
         if (_subView == RecipeSubView.comparator)
           VennComparatorCard(controller: ctrl)
         else if (_subView == RecipeSubView.equivalence)
           _EquivalenceAndDuplicateSection(controller: ctrl)
         else ...[
-          // Panel Filter Alergen A (FR-2.2)
+          // Panel Alergi & Pantangan (FR-2.2)
           Card(
             child: Padding(
               padding: const EdgeInsets.all(14),
@@ -274,15 +286,26 @@ final Map<String, int> nextPantry = DiscreteMathEngine.multisetDifference(S, R);
                       Icon(Icons.shield_outlined, size: 20, color: scheme.primary),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: Text(
-                          'Himpunan Alergen / Pantangan A (Menyaring R ∩ A = ∅)',
-                          style: context.textTheme.titleSmall,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              academic
+                                  ? 'Alergi & Pantangan (Himpunan A, syarat R ∩ A = ∅)'
+                                  : 'Alergi & Pantangan',
+                              style: context.textTheme.titleSmall,
+                            ),
+                            Text(
+                              'Pilih bahan yang ingin kamu hindari. Resep yang mengandungnya otomatis disembunyikan.',
+                              style: context.textTheme.bodySmall,
+                            ),
+                          ],
                         ),
                       ),
                       TextButton.icon(
                         onPressed: () => _openCustomAllergenDialog(context),
                         icon: const Icon(Icons.add_rounded, size: 17),
-                        label: const Text('Alergen Lain'),
+                        label: const Text('Tambah Pantangan'),
                       ),
                     ],
                   ),
@@ -318,7 +341,7 @@ final Map<String, int> nextPantry = DiscreteMathEngine.multisetDifference(S, R);
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            '${ctrl.allergenBlockedCount} resep disembunyikan karena mengandung alergen (R ∩ A ≠ ∅).',
+                            '${ctrl.allergenBlockedCount} resep disembunyikan karena mengandung bahan pantangan.',
                             style: context.textTheme.bodySmall?.copyWith(
                               color: sp.disjointFg,
                               fontWeight: FontWeight.w600,
@@ -330,7 +353,7 @@ final Map<String, int> nextPantry = DiscreteMathEngine.multisetDifference(S, R);
                           onChanged: ctrl.setShowAllergenBlockedRecipes,
                         ),
                         Text(
-                          'Inspeksi',
+                          'Tampilkan',
                           style: context.textTheme.bodySmall,
                         ),
                       ],
@@ -375,7 +398,7 @@ final Map<String, int> nextPantry = DiscreteMathEngine.multisetDifference(S, R);
                 ),
                 const SizedBox(width: 8),
                 _StatusFilterPill(
-                  label: 'Saling Lepas ($disjointCount)',
+                  label: 'Bahan Tidak Tersedia ($disjointCount)',
                   selected: _statusFilter == RecipeStatusFilter.disjoint,
                   color: sp.disjointFg,
                   icon: Icons.do_not_disturb_on_rounded,
@@ -392,9 +415,9 @@ final Map<String, int> nextPantry = DiscreteMathEngine.multisetDifference(S, R);
             GuidedEmptyState(
               icon: Icons.menu_book_rounded,
               mathBadge: 'Koleksi Terfilter = ∅',
-              title: 'Tidak Ada Resep pada Kategori Ini',
+              title: 'Belum ada resep cocok',
               description:
-                  'Ubah filter status kecocokan, tambahkan stok ke Pantry, atau buat resep baru.',
+                  'Coba ubah filter, tambahkan stok dapur, atau buat resep baru.',
               primaryActionLabel: 'Tampilkan Semua Resep',
               onPrimaryAction: () =>
                   setState(() => _statusFilter = RecipeStatusFilter.all),
@@ -491,6 +514,7 @@ class _RecipeMatchCard extends StatelessWidget {
     final sp = context.spColors;
     final scheme = context.colorScheme;
     final labels = controller.elementLabels;
+    final academic = context.isAcademicMode;
     final inMealPlan = controller.mealPlanRecipeIds.contains(recipe.id);
     final canCook = evaluation.isMultisetSubset && evaluation.isAllergenSafe;
 
@@ -557,7 +581,9 @@ class _RecipeMatchCard extends StatelessWidget {
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
-                                      'Alergen: R ∩ A = ${DiscreteMathEngine.formatSetNotation(evaluation.matchedAllergens, labels: labels)}',
+                                      academic
+                                          ? 'Alergen: R ∩ A = ${DiscreteMathEngine.formatSetNotation(evaluation.matchedAllergens, labels: labels)}'
+                                          : 'Mengandung ${_joinLabels(evaluation.matchedAllergens, labels)}',
                                       style: TextStyle(
                                         fontSize: 11.5,
                                         fontWeight: FontWeight.w700,
@@ -571,7 +597,9 @@ class _RecipeMatchCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${recipe.category} · ${recipe.prepMinutes} menit · Kardinalitas |R| = ${recipe.ingredientSet.length} jenis bahan',
+                          academic
+                              ? '${recipe.category} · ${recipe.prepMinutes} menit · Kardinalitas |R| = ${recipe.ingredientSet.length} jenis bahan'
+                              : '${recipe.category} · ${recipe.prepMinutes} menit · ${recipe.ingredientSet.length} bahan',
                           style: context.textTheme.bodySmall,
                         ),
                       ],
@@ -621,7 +649,7 @@ class _RecipeMatchCard extends StatelessWidget {
 
               const SizedBox(height: 12),
 
-              // Progress Kecocokan Himpunan (FR-2.3)
+              // Persentase bahan tersedia (FR-2.3)
               Row(
                 children: [
                   Expanded(
@@ -641,12 +669,21 @@ class _RecipeMatchCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    '|S ∩ R|/|R| = ${evaluation.ownedSet.length}/${evaluation.recipeSet.length} (${AppFormatters.percentage(evaluation.setMatchPercentage)})',
-                    style: AppTheme.mathStyle(
-                      context,
-                      fontSize: 12,
-                      color: scheme.onSurface,
-                    ),
+                    academic
+                        ? '|S ∩ R|/|R| = ${evaluation.ownedSet.length}/${evaluation.recipeSet.length} (${AppFormatters.percentage(evaluation.setMatchPercentage)})'
+                        : '${AppFormatters.percentage(evaluation.setMatchPercentage)} bahan tersedia',
+                    style: academic
+                        ? AppTheme.mathStyle(
+                            context,
+                            fontSize: 12,
+                            color: scheme.onSurface,
+                          )
+                        : AppTheme.tabularStyle(
+                            context.textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSurface,
+                            ),
+                          ),
                   ),
                 ],
               ),
@@ -667,8 +704,10 @@ class _RecipeMatchCard extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Catatan Multiset: Semua jenis bahan tersedia (R ⊆ S = 100%), '
-                          'tetapi kuantitas stok belum mencukupi takaran resep (R ⊈ₘ S).',
+                          academic
+                              ? 'Catatan Multiset: Semua jenis bahan tersedia (R ⊆ S = 100%), '
+                                  'tetapi kuantitas stok belum mencukupi takaran resep (R ⊈ₘ S).'
+                              : 'Semua bahan sudah ada di dapur, tapi jumlahnya belum cukup untuk takaran resep ini.',
                           style: TextStyle(fontSize: 12, color: sp.partialFg),
                         ),
                       ),
@@ -707,9 +746,9 @@ class _RecipeMatchCard extends StatelessWidget {
                     icon: const Icon(Icons.outdoor_grill_rounded, size: 18),
                     label: Text(
                       canCook
-                          ? 'Masak Sekarang (S \\_m R)'
+                          ? 'Masak Sekarang'
                           : (!evaluation.isAllergenSafe
-                              ? 'Diblokir Alergen'
+                              ? 'Mengandung Pantangan'
                               : 'Stok Belum Cukup'),
                     ),
                   ),
@@ -723,7 +762,7 @@ class _RecipeMatchCard extends StatelessWidget {
                       color: inMealPlan ? scheme.primary : null,
                     ),
                     label: Text(
-                      inMealPlan ? 'Terjadwal di Meal Plan' : 'Masuk Meal Plan',
+                      inMealPlan ? 'Ada di Rencana Makan' : 'Tambah ke Rencana Makan',
                     ),
                   ),
                 ],
@@ -760,7 +799,7 @@ class _IngredientAvailabilityChip extends StatelessWidget {
                 sp.disjointBorder,
                 sp.disjointFg,
                 Icons.warning_amber_rounded,
-                '${ingredient.name}: ${ingredient.qty} ${ingredient.unit} (Alergen)',
+                '${ingredient.name}: ${ingredient.qty} ${ingredient.unit} (pantangan)',
               )
             : enough
                 ? (
@@ -783,7 +822,7 @@ class _IngredientAvailabilityChip extends StatelessWidget {
                         sp.cardBorder,
                         sp.mutedText,
                         Icons.shopping_bag_outlined,
-                        '${ingredient.name}: kurang ${ingredient.qty} ${ingredient.unit}',
+                        '${ingredient.name}: belum ada, butuh ${ingredient.qty} ${ingredient.unit}',
                       );
 
     return Container(
@@ -813,7 +852,8 @@ class _IngredientAvailabilityChip extends StatelessWidget {
   }
 }
 
-/// Seksi Akademik: Deteksi Himpunan Sama (A = B) & Pengelompokan Himpunan Ekuivalen (|A| = |B|).
+/// Seksi Resep Mirip & Duplikat.
+/// Di balik layar: Himpunan Sama (A = B) & Himpunan Ekuivalen (|A| = |B|).
 class _EquivalenceAndDuplicateSection extends StatelessWidget {
   const _EquivalenceAndDuplicateSection({required this.controller});
 
@@ -823,6 +863,7 @@ class _EquivalenceAndDuplicateSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final sp = context.spColors;
     final labels = controller.elementLabels;
+    final academic = context.isAcademicMode;
     final duplicates = controller.duplicateRecipeSetPairs;
     final eqClasses = controller.recipeEquivalenceClasses;
 
@@ -842,23 +883,24 @@ class _EquivalenceAndDuplicateSection extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Deteksi Himpunan Sama (A = B — Komposisi Bahan Identik)',
+                        'Peringatan Resep Duplikat',
                         style: context.textTheme.titleMedium,
                       ),
                     ),
-                    const MathFormulaChip(formula: 'A ⊆ B ∧ B ⊆ A'),
+                    if (academic)
+                      const MathFormulaChip(formula: 'A = B ⇔ A ⊆ B ∧ B ⊆ A'),
                   ],
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Dua resep dinyatakan Himpunan Sama jika memakai jenis bahan yang persis sama, '
-                  'meskipun takaran multiset-nya berbeda.',
+                  'Dua resep dianggap duplikat jika memakai jenis bahan yang persis sama, '
+                  'walaupun takarannya berbeda.',
                   style: context.textTheme.bodySmall,
                 ),
                 const SizedBox(height: 12),
                 if (duplicates.isEmpty)
                   Text(
-                    'Tidak ditemukan pasangan resep dengan himpunan bahan yang identik saat ini.',
+                    'Tidak ada resep duplikat. Semua resep punya komposisi bahan yang berbeda.',
                     style: context.textTheme.bodyMedium,
                   )
                 else
@@ -875,7 +917,9 @@ class _EquivalenceAndDuplicateSection extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '${r1.name}  =  ${r2.name}',
+                            academic
+                                ? '${r1.name}  =  ${r2.name}'
+                                : '${r1.name}  &  ${r2.name}',
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
                               color: sp.readyFg,
@@ -883,19 +927,27 @@ class _EquivalenceAndDuplicateSection extends StatelessWidget {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Himpunan bahan: ${DiscreteMathEngine.formatSetNotation(r1.ingredientSet, labels: labels)}',
-                            style: AppTheme.mathStyle(
-                              context,
-                              fontSize: 12,
-                              color: sp.readyFg,
-                            ),
+                            academic
+                                ? 'Himpunan bahan: ${DiscreteMathEngine.formatSetNotation(r1.ingredientSet, labels: labels)}'
+                                : 'Bahan yang sama: ${_joinLabels(r1.ingredientSet, labels)}',
+                            style: academic
+                                ? AppTheme.mathStyle(
+                                    context,
+                                    fontSize: 12,
+                                    color: sp.readyFg,
+                                  )
+                                : TextStyle(fontSize: 12.5, color: sp.readyFg),
                           ),
                           const SizedBox(height: 3),
                           Text(
                             DiscreteMathEngine.areEqualMultisets(
                                     r1.multiset, r2.multiset)
-                                ? 'Kesamaan Multiset: R₁ =ₘ R₂ (takaran juga sama persis).'
-                                : 'Kesamaan Multiset: R₁ ≠ₘ R₂ (jenis bahan sama, takaran berbeda).',
+                                ? (academic
+                                    ? 'Kesamaan Multiset: R₁ =ₘ R₂ (takaran juga sama persis).'
+                                    : 'Takarannya juga sama persis — pertimbangkan menghapus salah satu.')
+                                : (academic
+                                    ? 'Kesamaan Multiset: R₁ ≠ₘ R₂ (jenis bahan sama, takaran berbeda).'
+                                    : 'Bahannya sama, hanya takarannya yang berbeda.'),
                             style: TextStyle(fontSize: 12, color: sp.readyFg),
                           ),
                         ],
@@ -908,7 +960,7 @@ class _EquivalenceAndDuplicateSection extends StatelessWidget {
 
         const SizedBox(height: 14),
 
-        // 2. Pengelompokan Himpunan Ekuivalen (|A| = |B|)
+        // 2. Kelompok resep berdasarkan jumlah bahan (|A| = |B|)
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -921,16 +973,17 @@ class _EquivalenceAndDuplicateSection extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Kelas Ekuivalensi Kompleksitas Resep (|A| = |B|)',
+                        'Kelompok Resep Berdasarkan Jumlah Bahan',
                         style: context.textTheme.titleMedium,
                       ),
                     ),
-                    const MathFormulaChip(formula: '|R_i| = k'),
+                    if (academic)
+                      const MathFormulaChip(formula: '|A| = |B|'),
                   ],
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Mengelompokkan resep dengan tingkat kompleksitas jumlah variasi bahan yang sama (ekuivalen kardinalitas).',
+                  'Resep dengan jumlah jenis bahan yang sama dikelompokkan bersama — cocok untuk melihat tingkat kerumitan masak.',
                   style: context.textTheme.bodySmall,
                 ),
                 const SizedBox(height: 12),
@@ -948,10 +1001,14 @@ class _EquivalenceAndDuplicateSection extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            MathFormulaChip(formula: '|R| = ${entry.key} bahan'),
+                            SoftTag(
+                              label: '${entry.key} bahan',
+                              academicFormula: '|R| = ${entry.key} bahan',
+                              icon: Icons.restaurant_rounded,
+                            ),
                             const SizedBox(width: 8),
                             Text(
-                              '${entry.value.length} resep ekuivalen',
+                              '${entry.value.length} resep',
                               style: context.textTheme.bodySmall,
                             ),
                           ],
@@ -1190,14 +1247,14 @@ class _RecipeEditorDialogState extends State<_RecipeEditorDialog> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Komposisi Bahan (Multiset R)',
+                        'Bahan & Takaran',
                         style: context.textTheme.titleSmall,
                       ),
                     ),
                     TextButton.icon(
                       onPressed: () => _addIngredientRow(),
                       icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Tambah Baris'),
+                      label: const Text('Tambah Bahan'),
                     ),
                   ],
                 ),
@@ -1242,7 +1299,7 @@ class _RecipeEditorDialogState extends State<_RecipeEditorDialog> {
                             inputFormatters: [
                               FilteringTextInputFormatter.digitsOnly
                             ],
-                            decoration: const InputDecoration(labelText: 'Jml'),
+                            decoration: const InputDecoration(labelText: 'Jumlah'),
                             validator: (v) =>
                                 ((int.tryParse(v ?? '') ?? 0) <= 0) ? '>0' : null,
                           ),
@@ -1253,7 +1310,7 @@ class _RecipeEditorDialogState extends State<_RecipeEditorDialog> {
                           child: DropdownButtonFormField<String>(
                             initialValue: _rows[i].unit,
                             isExpanded: true,
-                            decoration: const InputDecoration(labelText: 'Unit'),
+                            decoration: const InputDecoration(labelText: 'Satuan'),
                             items: [
                               for (final u in CommonUnits.all)
                                 DropdownMenuItem(value: u, child: Text(u)),
